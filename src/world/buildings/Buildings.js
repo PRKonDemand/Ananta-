@@ -20,15 +20,15 @@ function overlapsLandmark(x, z, radius) {
 export function getBuildingLots() {
   const lots = [];
   const limit = WORLD.island.plateauRadius - 28;
-  for (let gx = -7; gx <= 7; gx++) {
-    for (let gz = -7; gz <= 7; gz++) {
-      const x = gx * 62 + (hash(gx, gz) - 0.5) * 20;
-      const z = gz * 62 + (hash(gz + 19, gx - 7) - 0.5) * 20;
+  for (let gx = -9; gx <= 9; gx++) {
+    for (let gz = -9; gz <= 9; gz++) {
+      const x = gx * 54 + (hash(gx, gz) - 0.5) * 16;
+      const z = gz * 54 + (hash(gz + 19, gx - 7) - 0.5) * 16;
       const radial = Math.hypot(x, z);
       if (radial > limit || radial < 145) continue;
       if (distanceToRoadNetwork(x, z) < 34) continue;
-      const width = 24 + hash(gx + 3, gz + 5) * 13;
-      const depth = 24 + hash(gx - 9, gz + 2) * 13;
+      const width = 22 + hash(gx + 3, gz + 5) * 12;
+      const depth = 22 + hash(gx - 9, gz + 2) * 12;
       if (overlapsLandmark(x, z, Math.max(width, depth) * 0.58)) continue;
       const districtHeight = radial < 300 ? 42 : radial < 410 ? 30 : 19;
       const height = districtHeight + hash(gx * 3 + 1, gz * 5 - 2) * (radial < 300 ? 52 : 34);

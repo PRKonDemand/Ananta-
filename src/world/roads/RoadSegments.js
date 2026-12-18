@@ -30,7 +30,7 @@ function straight(id, name, kind, width, ax, az, bx, bz) {
 
 function ring(id, name, width, radius) {
   const points = [];
-  const count = 120; // one point every 3 degrees -> ~10 m arc segments
+  const count = 200; // keep curved collider segments below 12 m
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2;
     points.push(Object.freeze({ x: Math.cos(a) * radius, z: Math.sin(a) * radius }));
@@ -41,10 +41,10 @@ function ring(id, name, width, radius) {
 export const ROADS = Object.freeze([
   straight('main-avenue', 'Main Avenue', 'main', mainWidth, -mainHalfLength, 0, mainHalfLength, 0),
   straight('main-street', 'Main Street', 'main', mainWidth, 0, -mainHalfLength, 0, mainHalfLength),
-  straight('west-road', 'West Road', 'secondary', secondaryWidth, -140, -secondaryHalfLength, -140, secondaryHalfLength),
-  straight('east-road', 'East Road', 'secondary', secondaryWidth, 140, -secondaryHalfLength, 140, secondaryHalfLength),
-  straight('south-road', 'South Road', 'secondary', secondaryWidth, -secondaryHalfLength, -140, secondaryHalfLength, -140),
-  straight('north-road', 'North Road', 'secondary', secondaryWidth, -secondaryHalfLength, 140, secondaryHalfLength, 140),
+  straight('west-road', 'West Road', 'secondary', secondaryWidth, -260, -secondaryHalfLength, -260, secondaryHalfLength),
+  straight('east-road', 'East Road', 'secondary', secondaryWidth, 260, -secondaryHalfLength, 260, secondaryHalfLength),
+  straight('south-road', 'South Road', 'secondary', secondaryWidth, -secondaryHalfLength, -260, secondaryHalfLength, -140),
+  straight('north-road', 'North Road', 'secondary', secondaryWidth, -secondaryHalfLength, 260, secondaryHalfLength, 140),
   ring('ring-road', 'Ring Road', secondaryWidth, ringRadius),
 ]);
 
