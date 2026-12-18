@@ -70,14 +70,14 @@ test('road edges and shoulders: asphalt, then shoulder, then grass', () => {
 });
 
 test('road ends are capped and ground continues past them (no void)', () => {
-  const end = ground.probe(249.3, 0.7);
+  const end = ground.probe(459.3, 0.7);
   assert.ok(Math.abs(end.height - WORLD.roads.surfaceY) < 0.02);
-  const past = ground.probe(258.3, 0.7);
+  const past = ground.probe(468.3, 0.7);
   assert.ok(Math.abs(past.height - WORLD.island.plateauHeight) < 0.02);
 });
 
 test('seabed collider exists under water (nothing falls through the world)', () => {
-  const probe = ground.probe(440.3, 120.7);
+  const probe = ground.probe(800.3, 200.7);
   assert.ok(probe);
   assert.ok(probe.height < WORLD.water.level, `seabed ${probe.height}`);
 });
