@@ -101,7 +101,7 @@ class ArcadeVehicle {
   update(input, delta, multiplier) {
     const dt = Math.min(delta, 0.05);
     const steering = THREE.MathUtils.clamp(input.moveX || 0, -1, 1);
-    let throttle = Math.max(input.moveY || 0, input.accelerator ? 1 : 0);
+    let throttle = input.accelerator ? 1 : (input.moveY || 0);
     if (input.brake) throttle = -1;
     const speedScale = clampSpeedMultiplier(multiplier);
     const maxSpeed = this.maxSpeed * speedScale;

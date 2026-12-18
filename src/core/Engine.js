@@ -64,6 +64,7 @@ export class Engine {
     if (!vehicle) return;
     this.currentVehicle = vehicle;
     this.player.setEnabled(false);
+    this.player.setRiding(vehicle);
     this.playerCamera.yaw = vehicle.yaw;
     this.hud.setVehicleMode(vehicle);
   }
@@ -76,6 +77,7 @@ export class Engine {
 
     if (this.currentVehicle) {
       this.currentVehicle.update(input, delta, this.hud.speedMultiplier);
+      this.player.syncRiding(this.currentVehicle);
       this.playerCamera.follow(this.currentVehicle.cameraTarget, delta, true);
     } else {
       this.player.update(input, delta, this.hud.speedMultiplier, this.playerCamera.yaw);

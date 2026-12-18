@@ -128,6 +128,25 @@ export class PlayerController {
     this.enabled = enabled;
     this.collider.setEnabled(enabled);
     this.avatar.visible = enabled;
+    if (enabled) {
+      this.avatar.scale.setScalar(1);
+      this.walkAmount = 0;
+    }
+  }
+
+  setRiding(vehicle) {
+    this.avatar.visible = true;
+    const isCar = vehicle.kind === 'car';
+    this.avatar.scale.setScalar(isCar ? 0.55 : 0.72);
+    this.ridingOffset = isCar ? { y: 0.30, z: 0.05 } : { y: 0.48, z: 0.12 };
+    this.syncRiding(vehicle);
+  }
+
+  syncRiding(vehicle) {
+    if (!this.ridingOffset) return;
+    const p = vehicle.position;
+    this.avatar.position.set(p.x, p.y + this.ridingOffset.y, p.z + this.ridingOffset.z);
+    this.avatar.rotation.y = vehicle.yaw;
   }
 
   get position() { return this.body.translation(); }
