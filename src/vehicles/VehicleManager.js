@@ -91,7 +91,7 @@ class ArcadeVehicle {
     this.controller.setUp({ x: 0, y: 1, z: 0 });
     this.controller.setMaxSlopeClimbAngle(24 * Math.PI / 180);
     this.controller.setMinSlopeSlideAngle(18 * Math.PI / 180);
-    this.controller.setAutostep(0.18, 0.2, true);
+    this.controller.enableAutostep(0.18, 0.2, true);
     this.visual = kind === 'car' ? createCarVisual() : createBikeVisual();
     this.visual.name = kind === 'car' ? 'PlayerCar' : 'PlayerBike';
     this.scene.add(this.visual);

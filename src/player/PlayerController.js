@@ -66,8 +66,8 @@ export class PlayerController {
     this.controller.setUp({ x: 0, y: 1, z: 0 });
     this.controller.setMaxSlopeClimbAngle(45 * Math.PI / 180);
     this.controller.setMinSlopeSlideAngle(30 * Math.PI / 180);
-    this.controller.setAutostep(0.32, 0.22, true);
-    this.controller.setSnapToGround(0.18);
+    this.controller.enableAutostep(0.32, 0.22, true);
+    this.controller.enableSnapToGround(0.18);
     this.avatar = makeAvatar();
     this.scene.add(this.avatar);
     this.syncVisual();
