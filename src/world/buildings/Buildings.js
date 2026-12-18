@@ -30,10 +30,13 @@ export function getBuildingLots() {
       const width = 22 + hash(gx + 3, gz + 5) * 12;
       const depth = 22 + hash(gx - 9, gz + 2) * 12;
       if (overlapsLandmark(x, z, Math.max(width, depth) * 0.58)) continue;
+      const minSeparation = Math.max(width, depth) / 2 + 2;
+      if (lots.some((other) => Math.hypot(x - other.x, z - other.z)
+        < minSeparation + Math.max(other.width, other.depth) / 2 + 2)) continue;
       const districtHeight = radial < 300 ? 42 : radial < 410 ? 30 : 19;
       const height = districtHeight + hash(gx * 3 + 1, gz * 5 - 2) * (radial < 300 ? 52 : 34);
       const paletteIndex = Math.floor(hash(gx + 27, gz - 31) * PALETTE.length);
-      lots.push({ x, z, width, depth, height, color: PALETTE[paletteIndex], yaw: hash(gx - 4, gz + 8) * Math.PI * 2 });
+      lots.push({ x, z, width, depth, height, color: PALETTE[paletteIndex], yaw: (hash(gx - 4, gz + 8) - 0.5) * 0.16 });
     }
   }
   return lots;
