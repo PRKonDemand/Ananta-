@@ -47,6 +47,12 @@
       #rotate-overlay h1 { margin:0; font-size:22px; letter-spacing:.06em; }
       #rotate-overlay p { margin:0; color:#c5d4df; font-size:14px; line-height:1.5; }
       @keyframes rotate-hint { 0%,100% { transform:rotate(0deg); } 50% { transform:rotate(90deg); } }
+      #start-overlay { display:none; position:fixed; inset:0; z-index:40; background:#0b2235f5; color:#fff; align-items:center; justify-content:center; flex-direction:column; gap:16px; text-align:center; padding:28px; }
+      #start-overlay.visible { display:flex; }
+      #start-overlay h1 { margin:0; font-size:34px; letter-spacing:.22em; }
+      #start-overlay p { margin:0; color:#c5d4df; font-size:15px; line-height:1.55; }
+      #start-yes { pointer-events:auto; border:0; border-radius:999px; padding:16px 34px; font-size:17px; font-weight:900; letter-spacing:.04em; color:#fff; background:linear-gradient(145deg,#2f9be8,#1476c9); box-shadow:0 8px 28px #00111d88; }
+      #start-yes:active { transform:scale(.97); }
       @media (orientation:portrait) and (pointer:coarse) {
         #rotate-overlay { display:flex; }
       }
@@ -75,6 +81,11 @@
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
+    <div id="start-overlay">
+      <h1>ANANTA</h1>
+      <p>Best experience landscape mode me milega.<br />Phone ko landscape me karke khelein?</p>
+      <button id="start-yes" type="button">Yes — Play in Landscape</button>
+    </div>
     <div id="rotate-overlay" role="alert">
       <div class="rotate-icon">📱</div>
       <h1>Rotate your device</h1>

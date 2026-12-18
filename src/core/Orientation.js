@@ -29,10 +29,18 @@ export function installLandscapeMode(onResize) {
 
   if (!coarse) return { coarsePointer: false };
 
+  // Start screen: one clear Yes button. The tap is the user gesture that
+  // fullscreen + orientation lock require, so the phone asks permission
+  // then and the game rotates to landscape.
+  const overlay = document.getElementById('start-overlay');
+  const yesButton = document.getElementById('start-yes');
+  overlay?.classList.add('visible');
+
   let attempted = false;
   const requestLandscape = async () => {
     if (attempted) return;
     attempted = true;
+    overlay?.classList.remove('visible');
     try {
       if (!document.fullscreenElement) {
         await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
@@ -46,6 +54,6 @@ export function installLandscapeMode(onResize) {
       // Orientation lock unsupported (e.g. iOS Safari): overlay fallback.
     }
   };
-  window.addEventListener('pointerdown', requestLandscape, { once: true });
+  yesButton?.addEventListener('click', requestLandscape, { once: true });
   return { coarsePointer: true };
 }
