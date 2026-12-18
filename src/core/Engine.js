@@ -5,27 +5,24 @@ import { GameLoop } from './GameLoop.js';
 import { WorldManager } from './WorldManager.js';
 import { PhysicsWorld } from '../physics/PhysicsWorld.js';
 import { GroundDetection } from '../physics/GroundDetection.js';
-import { CameraControls } from '../controls/CameraControls.js';
-import { CollisionTestRig } from '../systems/CollisionTestRig.js';
-import { PhysicsDebugRenderer } from '../systems/PhysicsDebugRenderer.js';
+import { PlayerCamera } from '../controls/PlayerCamera.js';
+import { PlayerController } from '../player/PlayerController.js';
+import { VehicleManager } from '../vehicles/VehicleManager.js';
 import { Hud } from '../UI/Hud.js';
+import { WORLD } from '../config/WorldConfig.js';
 
-/**
- * Engine: owns renderer, scene, camera, physics and the world, and wires
- * input/HUD/debug systems together. Gameplay systems (player, vehicles) will
- * plug in here in V2 without changing the V1 foundation modules.
- */
+/** Gameplay engine: player, touch controls, follow camera and arcade vehicles. */
 export class Engine {
   constructor(canvas) {
     this.canvas = canvas;
     this.renderer = createRenderer(canvas);
     this.scene = createScene();
     this.camera = createCamera(window.innerWidth / window.innerHeight);
-    this.controls = new CameraControls(this.camera, canvas);
     this.loop = new GameLoop((delta, elapsed) => this.#frame(delta, elapsed));
     this.fps = 0;
     this.#fpsFrames = 0;
     this.#fpsTime = 0;
+    this.currentVehicle = null;
   }
 
   #fpsFrames;
@@ -35,40 +32,61 @@ export class Engine {
     this.physics = await PhysicsWorld.create();
     this.world = new WorldManager(this.scene, this.physics).build();
     this.ground = new GroundDetection(this.physics);
-    this.testRig = new CollisionTestRig(this.scene, this.physics);
-    this.debugRenderer = new PhysicsDebugRenderer(this.scene, this.physics);
-
-    this.hud = new Hud({
-      onDropTestBody: () => this.testRig.dropNext(),
-      onResetCamera: () => this.controls.reset(),
-      onToggleDebug: () => this.debugRenderer.toggle(),
-    });
+    this.player = new PlayerController(this.scene, this.physics);
+    this.vehicles = new VehicleManager(this.scene, this.physics);
+    this.playerCamera = new PlayerCamera(this.camera, this.canvas);
+    this.hud = new Hud();
 
     window.addEventListener('resize', () => resizeRenderer(this.renderer, this.camera));
-    window.addEventListener('keydown', (event) => {
-      if (event.code === 'KeyB') this.testRig.dropNext();
-      if (event.code === 'KeyF') this.debugRenderer.toggle();
-      if (event.code === 'KeyR') this.controls.reset();
-    });
-
-    // A few test bodies up front so physics is visibly alive on load.
-    this.testRig.dropNext();
-    this.testRig.dropNext();
-    this.testRig.dropNext();
-
     this.loop.start();
     return this;
   }
 
+  #interact() {
+    if (this.currentVehicle) {
+      const vehicle = this.currentVehicle;
+      const p = vehicle.position;
+      const sideX = Math.cos(vehicle.yaw) * 1.75;
+      const sideZ = -Math.sin(vehicle.yaw) * 1.75;
+      this.player.setPosition(
+        p.x + sideX,
+        WORLD.roads.surfaceY + 0.9,
+        p.z + sideZ,
+      );
+      this.player.setEnabled(true);
+      this.playerCamera.yaw = vehicle.yaw;
+      this.currentVehicle = null;
+      this.hud.setVehicleMode(false);
+      return;
+    }
+
+    const vehicle = this.vehicles.nearest(this.player.position);
+    if (!vehicle) return;
+    this.currentVehicle = vehicle;
+    this.player.setEnabled(false);
+    this.player.setRiding(vehicle);
+    this.playerCamera.yaw = vehicle.yaw;
+    this.hud.setVehicleMode(vehicle);
+  }
+
   #frame(delta, elapsed) {
-    const { alpha } = this.physics.step(delta, {
-      onBeforeStep: () => this.testRig.capturePrevious(),
-      onAfterStep: () => this.testRig.captureCurrent(),
-    });
-    this.testRig.sync(alpha);
-    this.controls.update(delta);
+    this.physics.step(delta);
+    const input = this.hud.getInput();
+
+    if (input.interactPressed) this.#interact();
+
+    if (this.currentVehicle) {
+      this.currentVehicle.update(input, delta, this.hud.speedMultiplier);
+      this.player.syncRiding(this.currentVehicle);
+      this.playerCamera.follow(this.currentVehicle.cameraTarget, delta, true);
+    } else {
+      this.player.update(input, delta, this.hud.speedMultiplier, this.playerCamera.yaw);
+      const nearby = this.vehicles.nearest(this.player.position);
+      this.hud.setNearbyVehicle(nearby);
+      this.playerCamera.follow(this.player.cameraTarget, delta, false);
+    }
+
     this.world.update(elapsed);
-    this.debugRenderer.update();
     this.renderer.render(this.scene, this.camera);
 
     this.#fpsFrames++;
@@ -77,13 +95,19 @@ export class Engine {
       this.fps = Math.round(this.#fpsFrames / this.#fpsTime);
       this.#fpsFrames = 0;
       this.#fpsTime = 0;
-      const probe = this.ground.probe(this.controls.target.x, this.controls.target.z);
       this.hud.setStats({
         fps: this.fps,
         bodies: this.physics.bodyCount,
         colliders: this.physics.colliderCount,
-        groundHeight: probe ? probe.height : null,
       });
     }
+  }
+
+  dispose() {
+    this.loop.stop();
+    this.player?.dispose();
+    this.vehicles?.dispose();
+    this.physics?.dispose();
+    this.renderer?.dispose();
   }
 }

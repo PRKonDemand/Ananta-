@@ -17,24 +17,37 @@ import { getIntersections } from './Intersections.js';
  */
 
 function createAsphaltTexture() {
-  if (typeof document === 'undefined') return null; // headless tests
+  if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 256;
+  canvas.width = canvas.height = 512;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#33373c';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 5200; i++) {
-    const shade = 42 + Math.floor(Math.random() * 34);
-    ctx.fillStyle = `rgb(${shade},${shade + 3},${shade + 7})`;
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 1.6, 1.6);
+  ctx.fillStyle = '#30363c';
+  ctx.fillRect(0, 0, 512, 512);
+  let seed = 91731;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 14500; i++) {
+    const shade = 37 + Math.floor(random() * 30);
+    const size = 0.6 + random() * 2.2;
+    ctx.fillStyle = `rgb(${shade},${shade + 3},${shade + 6})`;
+    ctx.fillRect(random() * 512, random() * 512, size, size);
+  }
+  for (let i = 0; i < 34; i++) {
+    const x = random() * 512, y = random() * 512, radius = 8 + random() * 28;
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gradient.addColorStop(0, 'rgba(12,16,20,0.12)');
+    gradient.addColorStop(1, 'rgba(12,16,20,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.anisotropy = 8;
+  texture.anisotropy = 4;
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
-
 /** Flat ribbon along a centreline: points -> triangle strip of given width. */
 function ribbonGeometry(points, width, y, closed) {
   const count = points.length;

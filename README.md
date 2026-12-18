@@ -135,3 +135,7 @@ fixed-timestep determinism across frame rates.
   performance optimisation.
 
 See `docs/DEVELOPMENT_PLAN.md` for the full plan and decision log.
+
+## Player exploration controls
+
+ANANTA includes a mobile two-thumb exploration HUD: left joystick for movement, RUN toggle, right-side camera swipe, JUMP, and nearby vehicle entry. A car and motorbike can be driven with the joystick plus GAS/BRAKE controls. Settings expose a movement multiplier from 1x (default) to 3x. See [Player Controls](docs/PLAYER_CONTROLS.md) for the control map and implementation notes.

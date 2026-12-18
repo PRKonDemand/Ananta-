@@ -4,9 +4,12 @@ import { WORLD } from '../src/config/WorldConfig.js';
 import { heightAt, coastRadiusAt, sampleHeightGrid } from '../src/world/island/TerrainHeight.js';
 import { ROADS, getRoadSegments, isOnRoad, distanceToRoadNetwork } from '../src/world/roads/RoadSegments.js';
 import { getIntersections } from '../src/world/roads/Intersections.js';
+import { getBuildingLots } from '../src/world/buildings/Buildings.js';
 
-test('city plateau is exactly flat where the roads are', () => {
-  for (const [x, z] of [[0, 0], [200, 40], [-180, -90], [90, 210], [-250, 0], [0, 250]]) {
+test('expanded plateau is flat across the city footprint', () => {
+  assert.equal(WORLD.island.size, 2000);
+  assert.equal(WORLD.island.plateauRadius, 520);
+  for (const [x, z] of [[0, 0], [400, 40], [-420, -90], [90, 430], [-460, 0], [0, 460]]) {
     assert.equal(heightAt(x, z), WORLD.island.plateauHeight, `height at ${x},${z}`);
   }
 });
@@ -22,10 +25,9 @@ test('island is surrounded by water: seabed below sea level in every direction',
     const theta = (i / 72) * Math.PI * 2;
     const coast = coastRadiusAt(theta);
     assert.ok(coast > WORLD.island.plateauRadius + 40, `coast too close at ${theta}`);
-    // Just inside the coastline the land is above water; well outside it is not.
     assert.ok(heightAt(Math.cos(theta) * (coast - 25), Math.sin(theta) * (coast - 25)) > 0);
-    assert.ok(heightAt(Math.cos(theta) * (coast + 90), Math.sin(theta) * (coast + 90)) < -3);
-    assert.ok(heightAt(Math.cos(theta) * 470, Math.sin(theta) * 470) < 0);
+    assert.ok(heightAt(Math.cos(theta) * (coast + 130), Math.sin(theta) * (coast + 130)) < -3);
+    assert.ok(heightAt(Math.cos(theta) * 850, Math.sin(theta) * 850) < 0);
   }
 });
 
@@ -33,8 +35,6 @@ test('coastline is continuous (no gaps or spikes)', () => {
   let previous = coastRadiusAt(0);
   for (let i = 1; i <= 720; i++) {
     const radius = coastRadiusAt((i / 720) * Math.PI * 2);
-    // Derivative bound of the coastline harmonics is ~270 m/radian;
-    // at 0.5-degree steps that allows ~2.4 m. Anything larger is a gap.
     assert.ok(Math.abs(radius - previous) < 3, `coast jump at step ${i}`);
     previous = radius;
   }
@@ -51,15 +51,14 @@ test('height grid matches the height function at sample points', () => {
   }
 });
 
-test('road network: 7 roads, chained segments, no gaps', () => {
+test('expanded road network stays connected with 21 intersections', () => {
   assert.equal(ROADS.length, 7);
   const segments = getRoadSegments();
-  assert.ok(segments.length > 250, `expected many segments, got ${segments.length}`);
+  assert.ok(segments.length > 400, `expected expanded segment network, got ${segments.length}`);
   for (const segment of segments) {
     assert.ok(segment.length > 0 && segment.length <= 12, `segment length ${segment.length}`);
     assert.ok(isOnRoad(segment.mid.x, segment.mid.z), `midpoint on road ${segment.roadId}`);
   }
-  // Consecutive segments of each road share endpoints exactly.
   for (const road of ROADS) {
     const own = segments.filter((s) => s.roadId === road.id);
     for (let i = 0; i < own.length - 1; i++) {
@@ -71,9 +70,6 @@ test('road network: 7 roads, chained segments, no gaps', () => {
       assert.equal(own[own.length - 1].b.z, own[0].a.z);
     }
   }
-});
-
-test('road network has 21 intersections, all on asphalt', () => {
   const intersections = getIntersections();
   assert.equal(intersections.length, 21);
   for (const junction of intersections) {
@@ -82,19 +78,26 @@ test('road network has 21 intersections, all on asphalt', () => {
   }
 });
 
-test('hills rise above the plateau but never touch the roads', () => {
-  assert.ok(heightAt(-235, -215) > 9, `hill summit ${heightAt(-235, -215)}`);
-  assert.ok(heightAt(245, 205) > 7);
+test('coastal hills are outside the urban plateau and roads', () => {
+  assert.ok(heightAt(-545, -145) > 9);
+  assert.ok(heightAt(545, 150) > 7);
   for (const segment of getRoadSegments()) {
-    // Ring segment midpoints sit on the chord, ~7 cm inside the true arc.
     assert.ok(distanceToRoadNetwork(segment.mid.x, segment.mid.z) < 0.1);
   }
 });
 
-test('camera near/far ratio preserves depth precision for road layers', () => {
-  // Asphalt sits 2 cm above the shoulder; with a loose near/far ratio that
-  // step z-fights from the starting camera (found in V1 review on mobile).
+test('procedural building lots are distributed and kept clear of roads', () => {
+  const lots = getBuildingLots();
+  assert.ok(lots.length >= 35, `expected city blocks, got ${lots.length}`);
+  for (const lot of lots) {
+    assert.ok(Math.hypot(lot.x, lot.z) < WORLD.island.plateauRadius - 28);
+    assert.ok(distanceToRoadNetwork(lot.x, lot.z) >= 34);
+    assert.equal(heightAt(lot.x, lot.z), WORLD.island.plateauHeight);
+  }
+});
+
+test('camera depth precision remains suitable for road layers', () => {
   const { near, far } = WORLD.camera;
-  assert.ok(far / near <= 2000, `far/near = ${far / near}`);
+  assert.ok(far / near <= 2000);
   assert.ok(near >= 1);
 });
