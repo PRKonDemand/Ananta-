@@ -154,14 +154,14 @@ test('landmark colliders block horizontal movement at street level', () => {
 });
 
 test('Tokyo platforms and legs clear every road edge', () => {
-  // Platform discs: Skytree r34 at (215,-85), Tokyo Tower r41 at (222,88).
+  // Platform discs: Skytree r34 at (390,-165), Tokyo Tower r41 at (390,165).
   for (const [cx, cz, r] of [[390, -165, 34], [390, 165, 41]]) {
     for (let a = 0; a < Math.PI * 2; a += 0.05) {
       const d = distanceToRoadNetwork(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
       assert.ok(d > 6.1, `platform edge road distance ${d.toFixed(1)} at ${cx},${cz}`);
     }
   }
-  // Skytree triangle vertices and Tokyo Tower leg feet.
+  // Skytree triangle vertices and Tokyo Tower leg feet in their relocated district.
   for (const deg of [-22, 98, 218]) {
     const a = (deg * Math.PI) / 180;
     const d = distanceToRoadNetwork(390 + Math.cos(a) * 39.25, -165 + Math.sin(a) * 39.25);
@@ -173,7 +173,7 @@ test('Tokyo platforms and legs clear every road edge', () => {
 });
 
 test('a body dropped on the Skytree platform rests on it', () => {
-  const { body } = factory.createSphere({ position: { x: 240, y: 14, z: -105 }, radius: 0.55 });
+  const { body } = factory.createSphere({ position: { x: 415, y: 14, z: -185 }, radius: 0.55 });
   physics.stepFixed(360);
   const p = body.translation();
   assert.ok(Math.abs(p.y - 5.05) < 0.35, `rest height ${p.y.toFixed(2)} (platform top ~4.5 + radius)`);
