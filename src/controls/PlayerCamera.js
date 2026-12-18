@@ -5,9 +5,12 @@ export function lookYawDelta(dx) {
   return -dx * 0.0045;
 }
 
-/** Pitch change for a look-drag of dy pixels: swipe up moves camera up. */
+/** Pitch change for a look-drag of dy pixels: swipe up looks up.
+ * Pitch is the camera height angle and the camera looks down at the
+ * target, so view direction y = -sin(pitch): swipe up (dy<0) must
+ * decrease pitch for the view to rise. */
 export function lookPitchDelta(dy) {
-  return -dy * 0.0035;
+  return dy * 0.0035;
 }
 
 /** Third-person follow camera with a dedicated right-side touch look zone. */
@@ -44,7 +47,7 @@ export class PlayerCamera {
         this.lastPinch = distance;
       } else {
         this.yaw += lookYawDelta(dx);
-        this.pitch = THREE.MathUtils.clamp(this.pitch + lookPitchDelta(dy), 0.05, 0.85);
+        this.pitch = THREE.MathUtils.clamp(this.pitch + lookPitchDelta(dy), -0.35, 0.85);
       }
     });
     const release = (event) => {
