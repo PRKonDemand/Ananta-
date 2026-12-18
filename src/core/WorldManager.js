@@ -37,9 +37,9 @@ export class WorldManager {
     this.scene.add(createRoadMeshes());
     this.colliders.push(...createRoadColliders(this.physics));
 
-    // Landmark district Phase 1 (Shanghai): models + simplified static
-    // colliders, placed per docs/LANDMARKS_PLAN.md. Tokyo/Paris reserved.
-    this.landmarks = new LandmarkManager(this.scene, this.physics).build([1]);
+    // Landmark district Phases 1-2 (Shanghai + Tokyo): models + simplified
+    // static colliders, placed per docs/LANDMARKS_PLAN.md. Paris reserved.
+    this.landmarks = new LandmarkManager(this.scene, this.physics).build([1, 2]);
     this.colliders.push(...this.landmarks.colliders);
 
     // Water surface at sea level (physics volume arrives in V2).

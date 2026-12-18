@@ -160,6 +160,13 @@ export function landmarkMaterials() {
     beacon: standard({
       color: 0xff5544, emissive: 0xff2211, emissiveIntensity: 2.2, roughness: 0.4,
     }),
+    skytreeWhite: standard({ color: 0xe8eef2, metalness: 0.35, roughness: 0.42 }),
+    latticeOrange: standard({ color: 0xe85d1f, metalness: 0.3, roughness: 0.5 }),
+    latticeWhite: standard({ color: 0xf4f1ea, metalness: 0.25, roughness: 0.5 }),
+    deckGlass: standard({
+      color: 0x7fb2c9, map: glassTexture('#5f93ad', '#cfe9f4', 10, 2),
+      metalness: 0.25, roughness: 0.28, emissive: 0xffd9a0, emissiveIntensity: 0.18,
+    }),
     entranceGlass: standard({
       color: 0x39525e, metalness: 0.7, roughness: 0.15,
       emissive: 0xffd9a0, emissiveIntensity: 0.25,

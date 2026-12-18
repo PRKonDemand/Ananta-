@@ -7,7 +7,7 @@ export class Hud {
     this.root = document.createElement('div');
     this.root.className = 'hud';
     this.root.innerHTML = `
-      <div class="hud-title">ANANTA <span>V1 · Shanghai Landmarks</span></div>
+      <div class="hud-title">ANANTA <span>V1 · Shanghai + Tokyo Landmarks</span></div>
       <div class="hud-help">
         Drag to orbit · Right-drag to pan · Scroll / pinch to zoom<br>
         WASD move focus · Q/E down/up · <b>B</b> drop test body · <b>F</b> physics debug · <b>R</b> reset camera

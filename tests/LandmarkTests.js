@@ -15,6 +15,8 @@ import { createShanghaiWorldFinancialCenter } from '../src/world/landmarks/shang
 import { createJinMaoTower } from '../src/world/landmarks/shanghai/JinMaoTower.js';
 import { createOrientalPearlTower } from '../src/world/landmarks/shanghai/OrientalPearlTower.js';
 import { createTheBund } from '../src/world/landmarks/shanghai/TheBund.js';
+import { createTokyoSkytree } from '../src/world/landmarks/tokyo/TokyoSkytree.js';
+import { createTokyoTower } from '../src/world/landmarks/tokyo/TokyoTower.js';
 
 const BUILDERS = {
   'shanghai-tower': createShanghaiTower,
@@ -22,8 +24,11 @@ const BUILDERS = {
   'jin-mao-tower': createJinMaoTower,
   'oriental-pearl-tower': createOrientalPearlTower,
   'the-bund': createTheBund,
+  'tokyo-skytree': createTokyoSkytree,
+  'tokyo-tower': createTokyoTower,
 };
 const phase1 = LANDMARK_PLACEMENTS.filter((p) => p.phase === 1);
+const built = LANDMARK_PLACEMENTS.filter((p) => p.phase <= 2);
 const towers = phase1.filter((p) => p.id !== 'the-bund');
 
 test('all nine landmarks have reserved placements with real heights', () => {
@@ -63,8 +68,8 @@ test('Phase 1 landmarks do not overlap each other', () => {
   }
 });
 
-test('Phase 1 models reach real heights and sit on the ground', () => {
-  for (const p of phase1) {
+test('Phase 1-2 models reach real heights and sit on the ground', () => {
+  for (const p of built) {
     const { group, colliders } = BUILDERS[p.id](p);
     group.updateMatrixWorld(true);
     let minY = Infinity;
@@ -83,7 +88,8 @@ test('Phase 1 models reach real heights and sit on the ground', () => {
         }
       }
     });
-    assert.ok(minY >= LANDMARK_BASE_Y - 0.05, `${p.name} floats/sinks: minY ${minY.toFixed(2)}`);
+    // Foundation slabs may embed up to 1.5 m into the plateau (retaining edge).
+    assert.ok(minY >= LANDMARK_BASE_Y - 1.5, `${p.name} floats/sinks: minY ${minY.toFixed(2)}`);
     assert.ok(maxY - LANDMARK_BASE_Y >= p.height - 1, `${p.name} height ${(maxY - LANDMARK_BASE_Y).toFixed(1)} vs ${p.height}`);
     assert.ok(maxY - LANDMARK_BASE_Y <= p.height + 10, `${p.name} overshoot ${(maxY - LANDMARK_BASE_Y).toFixed(1)}`);
     if (p.id !== 'the-bund') {
@@ -105,7 +111,7 @@ before(async () => {
   createIslandCollider(physics);
   createRoadColliders(physics);
   const scene = new THREE.Scene();
-  new LandmarkManager(scene, physics).build([1]);
+  new LandmarkManager(scene, physics).build([1, 2]);
   physics.stepFixed(2);
   factory = new RigidBodyFactory(physics);
 });
@@ -145,4 +151,39 @@ test('landmark colliders block horizontal movement at street level', () => {
   const p = body.translation();
   assert.ok(p.z < 46, `stopped before entering the building (z=${p.z.toFixed(1)})`);
   assert.ok(p.y > 3.2 && p.y < 4.6, `stayed on the ground (y=${p.y.toFixed(2)})`);
+});
+
+test('Tokyo platforms and legs clear every road edge', () => {
+  // Platform discs: Skytree r34 at (215,-85), Tokyo Tower r41 at (222,88).
+  for (const [cx, cz, r] of [[215, -85, 34], [222, 88, 41]]) {
+    for (let a = 0; a < Math.PI * 2; a += 0.05) {
+      const d = distanceToRoadNetwork(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
+      assert.ok(d > 6.1, `platform edge road distance ${d.toFixed(1)} at ${cx},${cz}`);
+    }
+  }
+  // Skytree triangle vertices and Tokyo Tower leg feet.
+  for (const deg of [-22, 98, 218]) {
+    const a = (deg * Math.PI) / 180;
+    const d = distanceToRoadNetwork(215 + Math.cos(a) * 39.25, -85 + Math.sin(a) * 39.25);
+    assert.ok(d > 12, `Skytree vertex road distance ${d.toFixed(1)}`);
+  }
+  for (const [x, z] of [[182, 88], [262, 88], [222, 48], [222, 128]]) {
+    assert.ok(distanceToRoadNetwork(x, z) > 12, `Tokyo leg road distance at ${x},${z}`);
+  }
+});
+
+test('a body dropped on the Skytree platform rests on it', () => {
+  const { body } = factory.createSphere({ position: { x: 240, y: 14, z: -105 }, radius: 0.55 });
+  physics.stepFixed(360);
+  const p = body.translation();
+  assert.ok(Math.abs(p.y - 5.05) < 0.35, `rest height ${p.y.toFixed(2)} (platform top ~4.5 + radius)`);
+});
+
+test('Tokyo Tower FootTown blocks a rolling body', () => {
+  const { body } = factory.createSphere({
+    position: { x: 222, y: 4.75, z: 30 }, radius: 0.55, velocity: { x: 0, y: 0, z: 16 },
+  });
+  physics.stepFixed(420);
+  const p = body.translation();
+  assert.ok(p.z < 66, `stopped before entering FootTown (z=${p.z.toFixed(1)})`);
 });

@@ -29,6 +29,16 @@ export function createLandmarkLighting() {
     group.add(bundGlow);
   }
 
+  const skytree = placementById('tokyo-skytree');
+  const skytreeGlow = new THREE.PointLight(0xbfe0f2, 80000, 400, 1.9);
+  skytreeGlow.position.set(skytree.x, 360, skytree.z);
+  group.add(skytreeGlow);
+
+  const tokyoTower = placementById('tokyo-tower');
+  const towerGlow = new THREE.PointLight(0xffb37a, 45000, 300, 1.9);
+  towerGlow.position.set(tokyoTower.x, 170, tokyoTower.z);
+  group.add(towerGlow);
+
   const materials = landmarkMaterials();
   return {
     group,

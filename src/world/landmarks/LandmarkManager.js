@@ -8,11 +8,13 @@ import { createShanghaiWorldFinancialCenter } from './shanghai/ShanghaiWorldFina
 import { createJinMaoTower } from './shanghai/JinMaoTower.js';
 import { createOrientalPearlTower } from './shanghai/OrientalPearlTower.js';
 import { createTheBund } from './shanghai/TheBund.js';
+import { createTokyoSkytree } from './tokyo/TokyoSkytree.js';
+import { createTokyoTower } from './tokyo/TokyoTower.js';
 
 /**
- * Builds the landmark district phase by phase. Phase 1 (Shanghai) is built
- * now; Tokyo/Paris placements are reserved in LandmarkPlacement and their
- * builders register here in Phase 2/3 without touching Phase 1 modules.
+ * Builds the landmark district phase by phase. Phases 1 (Shanghai) and 2
+ * (Tokyo) are built now; Paris placements are reserved in
+ * LandmarkPlacement and register here in Phase 3.
  * Visual groups and Rapier colliders are created together per landmark.
  */
 const BUILDERS = Object.freeze({
@@ -21,6 +23,8 @@ const BUILDERS = Object.freeze({
   'jin-mao-tower': createJinMaoTower,
   'oriental-pearl-tower': createOrientalPearlTower,
   'the-bund': createTheBund,
+  'tokyo-skytree': createTokyoSkytree,
+  'tokyo-tower': createTokyoTower,
 });
 
 export class LandmarkManager {

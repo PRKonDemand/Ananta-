@@ -5,8 +5,8 @@ second:** every surface you can see is a surface physics collides with, built
 from the same source data.
 
 **Current milestone: V1 — Island & Roads (complete) + International Landmark
-District Phase 1 — Shanghai (implemented locally, uncommitted, for review).**
-No player or vehicles yet; those are V2. Tokyo/Paris landmarks are Phase 2/3
+District Phases 1-2 — Shanghai + Tokyo.**
+No player or vehicles yet; those are V2. Paris landmarks are Phase 3
 with reserved plots — see `docs/LANDMARKS_PLAN.md`.
 
 ## What V1 contains
@@ -28,6 +28,9 @@ with reserved plots — see `docs/LANDMARKS_PLAN.md`.
   and crates onto the central junction, ring road, grass, road end, hill,
   beach and a secondary junction. Press **F** for collider wireframes.
 
+- **Tokyo landmarks (Phase 2)** — Tokyo Skytree (634 m, triangle-to-circle
+  lattice, Tembo Deck/Galleria) and Tokyo Tower (333 m, orange/white lattice,
+  FootTown, Main/Top Decks) in the east sector.
 - **Shanghai landmarks (Phase 1)** — Shanghai Tower (632 m, 120° twist),
   Shanghai World Financial Center (492 m, trapezoidal aperture), Jin Mao
   Tower (420.5 m, 16 pagoda tiers), Oriental Pearl Tower (468 m, eleven
@@ -58,7 +61,7 @@ centreline definitions. Visual/physical alignment is structural, not tuned.
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # 30 physics, collision, world and landmark tests (node:test)
+npm test         # 33 physics, collision, world and landmark tests (node:test)
 npm run build    # production build into dist/
 npm run preview  # serve the production build
 ```

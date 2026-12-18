@@ -51,11 +51,11 @@ export const LANDMARK_PLACEMENTS = Object.freeze([
   }),
   Object.freeze({
     id: 'tokyo-skytree', name: 'Tokyo Skytree', city: 'Tokyo', phase: 2,
-    x: 215, z: -85, rotationY: Math.PI, height: 634, footprintRadius: 39,
+    x: 215, z: -85, rotationY: 0.384, height: 634, footprintRadius: 44,
   }),
   Object.freeze({
     id: 'tokyo-tower', name: 'Tokyo Tower', city: 'Tokyo', phase: 2,
-    x: 222, z: 88, rotationY: Math.PI / 4, height: 333, footprintRadius: 40,
+    x: 222, z: 88, rotationY: Math.PI / 4, height: 333, footprintRadius: 44,
   }),
   Object.freeze({
     id: 'louvre-pyramid', name: 'Louvre Pyramid', city: 'Paris', phase: 3,
