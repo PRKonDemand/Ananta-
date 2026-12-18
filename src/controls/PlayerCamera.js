@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
-/** Yaw change for a look-drag of dx pixels: swipe right turns right. */
+/** Yaw change for a look-drag of dx pixels: swipe right moves camera right. */
 export function lookYawDelta(dx) {
-  return dx * 0.0045;
+  return -dx * 0.0045;
 }
 
 /** Pitch change for a look-drag of dy pixels: swipe up moves camera up. */

@@ -11,9 +11,9 @@ test('portrait detection and rotate overlay gating', () => {
   assert.equal(shouldShowRotateOverlay(412, 915, false), false); // desktop narrow
 });
 
-test('swipe right turns view right, swipe left turns left', () => {
-  assert.ok(lookYawDelta(100) > 0, 'swipe right increases yaw (turns right)');
-  assert.ok(lookYawDelta(-100) < 0, 'swipe left decreases yaw (turns left)');
+test('swipe right moves camera right, swipe left moves camera left', () => {
+  assert.ok(lookYawDelta(100) < 0, 'swipe right decreases yaw (camera right)');
+  assert.ok(lookYawDelta(-100) > 0, 'swipe left increases yaw (camera left)');
 });
 
 test('swipe up moves camera up, swipe down moves camera down', () => {
