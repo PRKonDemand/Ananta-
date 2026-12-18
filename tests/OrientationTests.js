@@ -16,8 +16,8 @@ test('swipe right turns view right, swipe left turns left', () => {
   assert.ok(lookYawDelta(-100) < 0, 'swipe left decreases yaw (turns left)');
 });
 
-test('swipe up looks up, swipe down looks down', () => {
-  // Pitch is camera height angle: lower pitch = camera lower = view up.
-  assert.ok(lookPitchDelta(-100) < 0, 'swipe up decreases pitch (looks up)');
-  assert.ok(lookPitchDelta(100) > 0, 'swipe down increases pitch (looks down)');
+test('swipe up moves camera up, swipe down moves camera down', () => {
+  // Pitch is camera height angle: higher pitch = camera higher.
+  assert.ok(lookPitchDelta(-100) > 0, 'swipe up increases pitch (camera up)');
+  assert.ok(lookPitchDelta(100) < 0, 'swipe down decreases pitch (camera down)');
 });

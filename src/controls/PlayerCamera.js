@@ -5,9 +5,9 @@ export function lookYawDelta(dx) {
   return dx * 0.0045;
 }
 
-/** Pitch change for a look-drag of dy pixels: swipe up looks up. */
+/** Pitch change for a look-drag of dy pixels: swipe up moves camera up. */
 export function lookPitchDelta(dy) {
-  return dy * 0.0035;
+  return -dy * 0.0035;
 }
 
 /** Third-person follow camera with a dedicated right-side touch look zone. */
