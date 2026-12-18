@@ -1,0 +1,27 @@
+import * as THREE from 'three';
+
+/**
+ * WebGL renderer: anti-aliased, devicePixelRatio-aware (capped at 2 so high-
+ * DPI phones do not render at 3-4x for no visible gain), ACES tone mapping,
+ * sRGB output and soft shadows.
+ */
+export function createRenderer(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  return renderer;
+}
+
+export function resizeRenderer(renderer, camera) {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+}

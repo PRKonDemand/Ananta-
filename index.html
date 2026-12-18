@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>ANANTA — V1 Island &amp; Roads</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #cfe6f5;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      #game-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #173a52;
+        font-size: 18px;
+        letter-spacing: 0.08em;
+      }
+      .loading-error { color: #b3261e; padding: 24px; text-align: center; }
+      .hud {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        max-width: min(430px, calc(100vw - 28px));
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(10, 26, 38, 0.72);
+        color: #eef6fb;
+        backdrop-filter: blur(6px);
+        user-select: none;
+      }
+      .hud-title { font-size: 20px; font-weight: 800; letter-spacing: 0.14em; }
+      .hud-title span { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.8; }
+      .hud-help { margin-top: 6px; font-size: 12.5px; line-height: 1.55; opacity: 0.92; }
+      .hud-buttons { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+      .hud-buttons button {
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+        border-radius: 8px;
+        padding: 7px 10px;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .hud-buttons button:hover { background: rgba(255, 255, 255, 0.24); }
+      .hud-stats { margin-top: 9px; font-size: 12px; opacity: 0.85; font-variant-numeric: tabular-nums; }
+      .hud-error { color: #ffb4ab; opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+    <div id="loading">ANANTA — building island…</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
