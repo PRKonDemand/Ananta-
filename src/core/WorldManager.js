@@ -5,6 +5,7 @@ import { createRoadColliders } from '../world/roads/RoadColliders.js';
 import { Water } from '../world/waterways/Water.js';
 import { createSky } from '../world/environment/Sky.js';
 import { createLighting } from '../world/environment/Lighting.js';
+import { LandmarkManager } from '../world/landmarks/LandmarkManager.js';
 
 /**
  * Builds the V1 world: island, roads, water, sky and lighting visuals, plus
@@ -20,6 +21,7 @@ export class WorldManager {
     this.scene = scene;
     this.physics = physics;
     this.water = null;
+    this.landmarks = null;
     this.colliders = [];
   }
 
@@ -35,6 +37,11 @@ export class WorldManager {
     this.scene.add(createRoadMeshes());
     this.colliders.push(...createRoadColliders(this.physics));
 
+    // Landmark district Phase 1 (Shanghai): models + simplified static
+    // colliders, placed per docs/LANDMARKS_PLAN.md. Tokyo/Paris reserved.
+    this.landmarks = new LandmarkManager(this.scene, this.physics).build([1]);
+    this.colliders.push(...this.landmarks.colliders);
+
     // Water surface at sea level (physics volume arrives in V2).
     this.water = new Water();
     this.scene.add(this.water.mesh);
@@ -46,5 +53,6 @@ export class WorldManager {
 
   update(elapsedSeconds) {
     this.water?.update(elapsedSeconds);
+    this.landmarks?.update(elapsedSeconds);
   }
 }

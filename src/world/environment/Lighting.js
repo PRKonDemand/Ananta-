@@ -13,15 +13,15 @@ export function createLighting() {
   group.add(hemisphere);
 
   const sun = new THREE.DirectionalLight(0xfff2dd, 2.6);
-  sun.position.set(260, 380, 170);
+  sun.position.set(520, 780, 340);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -300;
-  sun.shadow.camera.right = 300;
-  sun.shadow.camera.top = 300;
-  sun.shadow.camera.bottom = -300;
+  sun.shadow.camera.left = -440;
+  sun.shadow.camera.right = 440;
+  sun.shadow.camera.top = 440;
+  sun.shadow.camera.bottom = -440;
   sun.shadow.camera.near = 50;
-  sun.shadow.camera.far = 1000;
+  sun.shadow.camera.far = 1800;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.6;
   group.add(sun);

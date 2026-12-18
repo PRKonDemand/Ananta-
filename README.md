@@ -4,8 +4,10 @@ A physics-first, browser-based 3D open-world game. **Physics first, graphics
 second:** every surface you can see is a surface physics collides with, built
 from the same source data.
 
-**Current milestone: V1 — Island & Roads (complete, awaiting play-test).**
-No player, vehicles or buildings yet; those are V2.
+**Current milestone: V1 — Island & Roads (complete) + International Landmark
+District Phase 1 — Shanghai (implemented locally, uncommitted, for review).**
+No player or vehicles yet; those are V2. Tokyo/Paris landmarks are Phase 2/3
+with reserved plots — see `docs/LANDMARKS_PLAN.md`.
 
 ## What V1 contains
 
@@ -25,6 +27,14 @@ No player, vehicles or buildings yet; those are V2.
 - **Collision test rig** — press **B** (or the HUD button) to drop spheres
   and crates onto the central junction, ring road, grass, road end, hill,
   beach and a secondary junction. Press **F** for collider wireframes.
+
+- **Shanghai landmarks (Phase 1)** — Shanghai Tower (632 m, 120° twist),
+  Shanghai World Financial Center (492 m, trapezoidal aperture), Jin Mao
+  Tower (420.5 m, 16 pagoda tiers), Oriental Pearl Tower (468 m, eleven
+  spheres) and The Bund historic waterfront row, at real relative heights
+  with simplified static colliders. Placement, clearances, references and
+  the two documented compressions (Pearl plaza, Bund length) are in
+  `docs/LANDMARKS_PLAN.md`.
 
 Terrain mesh and terrain collider sample the *same* height grid with the
 *same* cell diagonal; road ribbons and road collider boxes sample the *same*
@@ -48,7 +58,7 @@ centreline definitions. Visual/physical alignment is structural, not tuned.
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # physics, collision and world tests (node:test)
+npm test         # 30 physics, collision, world and landmark tests (node:test)
 npm run build    # production build into dist/
 npm run preview  # serve the production build
 ```

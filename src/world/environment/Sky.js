@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /** Simple gradient sky dome (V1). Day/night cycle is a V3 system. */
 export function createSky() {
-  const geometry = new THREE.SphereGeometry(3200, 32, 16) // inside camera far plane;
+  const geometry = new THREE.SphereGeometry(4200, 32, 16) // inside camera far plane at max zoom-out;
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,

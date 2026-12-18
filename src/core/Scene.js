@@ -4,6 +4,6 @@ import * as THREE from 'three';
 export function createScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xcfe6f5);
-  scene.fog = new THREE.Fog(0xcfe6f5, 700, 3400);
+  scene.fog = new THREE.Fog(0xcfe6f5, 1600, 4300);
   return scene;
 }
