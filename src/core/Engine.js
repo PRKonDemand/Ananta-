@@ -9,6 +9,7 @@ import { PlayerCamera } from '../controls/PlayerCamera.js';
 import { PlayerController } from '../player/PlayerController.js';
 import { VehicleManager } from '../vehicles/VehicleManager.js';
 import { Hud } from '../UI/Hud.js';
+import { installLandscapeMode } from './Orientation.js';
 import { WORLD } from '../config/WorldConfig.js';
 
 /** Gameplay engine: player, touch controls, follow camera and arcade vehicles. */
@@ -37,7 +38,7 @@ export class Engine {
     this.playerCamera = new PlayerCamera(this.camera, this.canvas);
     this.hud = new Hud();
 
-    window.addEventListener('resize', () => resizeRenderer(this.renderer, this.camera));
+    installLandscapeMode(() => resizeRenderer(this.renderer, this.camera));
     this.loop.start();
     return this;
   }

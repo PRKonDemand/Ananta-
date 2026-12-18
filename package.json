@@ -3,7 +3,7 @@
     "@dimforge/rapier3d-compat": "0.21.0",
     "three": "0.187.0"
   },
-  "description": "ANANTA — a physics-first, browser-based 3D open-world game (V1 island/roads + Shanghai landmark district Phase 1).",
+  "description": "ANANTA \u2014 a physics-first, browser-based 3D open-world game (V1 island/roads + Shanghai landmark district Phase 1).",
   "devDependencies": {
     "vite": "8.4.4"
   },
@@ -13,7 +13,7 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test": "node --test tests/PhysicsTests.js tests/CollisionTests.js tests/WorldTests.js tests/LandmarkTests.js tests/PlayerMovementTests.js"
+    "test": "node --test tests/PhysicsTests.js tests/CollisionTests.js tests/WorldTests.js tests/LandmarkTests.js tests/PlayerMovementTests.js tests/OrientationTests.js"
   },
   "type": "module",
   "version": "0.1.0"

@@ -42,6 +42,25 @@
       .settings-scale { display:flex; justify-content:space-between; color:#b7c8d5; font-size:10px; }
       .settings-panel p,.settings-help { color:#c5d4df; font-size:11px; line-height:1.5; }
       .settings-help { border-top:1px solid #ffffff24; padding-top:10px; }
+      #rotate-overlay { display:none; position:fixed; inset:0; z-index:30; background:#0b2235f2; color:#fff; align-items:center; justify-content:center; flex-direction:column; gap:14px; text-align:center; padding:28px; }
+      #rotate-overlay .rotate-icon { font-size:54px; line-height:1; animation:rotate-hint 1.6s ease-in-out infinite; }
+      #rotate-overlay h1 { margin:0; font-size:22px; letter-spacing:.06em; }
+      #rotate-overlay p { margin:0; color:#c5d4df; font-size:14px; line-height:1.5; }
+      @keyframes rotate-hint { 0%,100% { transform:rotate(0deg); } 50% { transform:rotate(90deg); } }
+      @media (orientation:portrait) and (pointer:coarse) {
+        #rotate-overlay { display:flex; }
+      }
+      /* Landscape phones (short height): compact HUD, thumbs at the sides. */
+      @media (orientation:landscape) and (max-height:500px) {
+        .game-brand { top:8px; left:10px; font-size:13px; padding:6px 9px; }
+        .game-stats { top:42px; left:11px; font-size:9px; }
+        .move-stick { left:18px; bottom:16px; width:118px; height:118px; }
+        .stick-knob { width:46px; height:46px; margin:-23px; }
+        .hud-pill { left:142px; bottom:92px; padding:8px 14px; }
+        .right-controls { right:14px; bottom:14px; transform:scale(.88); transform-origin:bottom right; }
+        .settings-button { top:8px; right:10px; width:38px; height:38px; }
+        .settings-panel { top:52px; right:10px; max-height:calc(100vh - 62px); overflow:auto; }
+      }
       @media (max-width:600px) {
         .game-brand { top:9px; left:9px; font-size:14px; padding:7px 10px; }
         .game-stats { top:48px; left:10px; font-size:9px; }
@@ -56,6 +75,11 @@
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
+    <div id="rotate-overlay" role="alert">
+      <div class="rotate-icon">📱</div>
+      <h1>Rotate your device</h1>
+      <p>ANANTA is designed for landscape mode.<br />Turn your phone sideways to play.</p>
+    </div>
     <div id="loading">ANANTA — preparing your world…</div>
     <script type="module" src="/src/main.js"></script>
   </body>
