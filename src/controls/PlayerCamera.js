@@ -5,6 +5,11 @@ export function lookYawDelta(dx) {
   return dx * 0.0045;
 }
 
+/** Pitch change for a look-drag of dy pixels: swipe up looks up. */
+export function lookPitchDelta(dy) {
+  return dy * 0.0035;
+}
+
 /** Third-person follow camera with a dedicated right-side touch look zone. */
 export class PlayerCamera {
   constructor(camera, canvas) {
@@ -39,7 +44,7 @@ export class PlayerCamera {
         this.lastPinch = distance;
       } else {
         this.yaw += lookYawDelta(dx);
-        this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.0035, 0.12, 0.78);
+        this.pitch = THREE.MathUtils.clamp(this.pitch + lookPitchDelta(dy), 0.05, 0.85);
       }
     });
     const release = (event) => {

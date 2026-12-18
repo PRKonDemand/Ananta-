@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isPortrait, shouldShowRotateOverlay } from '../src/core/Orientation.js';
-import { lookYawDelta } from '../src/controls/PlayerCamera.js';
+import { lookPitchDelta, lookYawDelta } from '../src/controls/PlayerCamera.js';
 
 test('portrait detection and rotate overlay gating', () => {
   assert.equal(isPortrait(412, 915), true);
@@ -14,4 +14,10 @@ test('portrait detection and rotate overlay gating', () => {
 test('swipe right turns view right, swipe left turns left', () => {
   assert.ok(lookYawDelta(100) > 0, 'swipe right increases yaw (turns right)');
   assert.ok(lookYawDelta(-100) < 0, 'swipe left decreases yaw (turns left)');
+});
+
+test('swipe up looks up, swipe down looks down', () => {
+  // Pitch is camera height angle: lower pitch = camera lower = view up.
+  assert.ok(lookPitchDelta(-100) < 0, 'swipe up decreases pitch (looks up)');
+  assert.ok(lookPitchDelta(100) > 0, 'swipe down increases pitch (looks down)');
 });

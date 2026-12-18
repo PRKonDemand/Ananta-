@@ -1,6 +1,6 @@
 import { createScene } from './Scene.js';
 import { createCamera } from './Camera.js';
-import { createRenderer, resizeRenderer } from './Renderer.js';
+import { createRenderer, maxPixelRatio, resizeRenderer } from './Renderer.js';
 import { GameLoop } from './GameLoop.js';
 import { WorldManager } from './WorldManager.js';
 import { PhysicsWorld } from '../physics/PhysicsWorld.js';
@@ -71,17 +71,26 @@ export class Engine {
   }
 
   #frame(delta, elapsed) {
-    this.physics.step(delta);
     const input = this.hud.getInput();
-
     if (input.interactPressed) this.#interact();
 
+    // Substep at up to 60 Hz slices: on a 20-30 FPS phone a single capped
+    // dt made movement run in slow motion and judder ("buffering").
+    const steps = Math.min(6, Math.max(1, Math.round(delta / (1 / 60))));
+    const dt = Math.min(delta, 0.1) / steps;
+    for (let i = 0; i < steps; i++) {
+      if (this.currentVehicle) {
+        this.currentVehicle.update(input, dt, this.hud.speedMultiplier);
+      } else {
+        this.player.update(input, dt, this.hud.speedMultiplier, this.playerCamera.yaw);
+      }
+      this.physics.step(dt);
+    }
+
     if (this.currentVehicle) {
-      this.currentVehicle.update(input, delta, this.hud.speedMultiplier);
       this.player.syncRiding(this.currentVehicle);
       this.playerCamera.follow(this.currentVehicle.cameraTarget, delta, true);
     } else {
-      this.player.update(input, delta, this.hud.speedMultiplier, this.playerCamera.yaw);
       const nearby = this.vehicles.nearest(this.player.position);
       this.hud.setNearbyVehicle(nearby);
       this.playerCamera.follow(this.player.cameraTarget, delta, false);
@@ -101,6 +110,20 @@ export class Engine {
         bodies: this.physics.bodyCount,
         colliders: this.physics.colliderCount,
       });
+      this.#adaptQuality();
+    }
+  }
+
+  /** Drop render resolution if FPS stays low; restore when it recovers. */
+  #adaptQuality() {
+    const cap = Math.min(window.devicePixelRatio || 1, maxPixelRatio());
+    const current = this.renderer.getPixelRatio();
+    if (this.fps > 0 && this.fps < 24 && current > 1) {
+      this.renderer.setPixelRatio(Math.max(1, current - 0.25));
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    } else if (this.fps >= 50 && current < cap) {
+      this.renderer.setPixelRatio(Math.min(cap, current + 0.25));
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
     }
   }
 
