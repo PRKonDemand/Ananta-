@@ -90,3 +90,11 @@ test('hills rise above the plateau but never touch the roads', () => {
     assert.ok(distanceToRoadNetwork(segment.mid.x, segment.mid.z) < 0.1);
   }
 });
+
+test('camera near/far ratio preserves depth precision for road layers', () => {
+  // Asphalt sits 2 cm above the shoulder; with a loose near/far ratio that
+  // step z-fights from the starting camera (found in V1 review on mobile).
+  const { near, far } = WORLD.camera;
+  assert.ok(far / near <= 2000, `far/near = ${far / near}`);
+  assert.ok(near >= 1);
+});

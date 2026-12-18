@@ -40,8 +40,12 @@ export const WORLD = Object.freeze({
 
   camera: Object.freeze({
     fov: 55,
-    near: 0.5,
-    far: 6000,
+    // Near/far ratio is kept tight (1800:1) so the 2 cm asphalt/shoulder
+    // height step does not z-fight when the whole island is in frame.
+    // (Review fix: at near=0.5/far=6000 the roads showed patchy z-fighting
+    // from the starting camera, worst on mobile.)
+    near: 2,
+    far: 3600,
     startTarget: Object.freeze({ x: 0, y: 3, z: 0 }),
     startDistance: 480, // whole island + surrounding water in frame on load
     minDistance: 18,

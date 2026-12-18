@@ -160,8 +160,8 @@ function buildMarkings(intersections) {
     color: 0xf2f2ea,
     roughness: 0.7,
     polygonOffset: true,
-    polygonOffsetFactor: -4,
-    polygonOffsetUnits: -4,
+    polygonOffsetFactor: -20,
+    polygonOffsetUnits: -20,
   });
   return [dashes.build(paint, 'CentreMarkings'), edges.build(paint, 'EdgeMarkings')];
 }
@@ -175,30 +175,42 @@ export function createRoadMeshes() {
     map: createAsphaltTexture(),
     color: 0xe8ecef, // near-white multiplier so the asphalt texture reads mid-grey
     roughness: 0.94,
-    // No polygon offset here: it would pull asphalt depth in front of the
-    // paint markings above it. Markings carry the offset instead.
+    // Per-road polygon offsets are applied on clones below: crossing
+    // ribbons share one height, so without offsets they z-fight at
+    // junctions (found in V1 review). Markings use a stronger offset.
   });
   const shoulderMaterial = new THREE.MeshStandardMaterial({ color: 0x9b968b, roughness: 1 });
 
-  for (const road of ROADS) {
+  ROADS.forEach((road, roadIndex) => {
     const points = sampleRoad(road, road.closed ? undefined : 10);
+    // Stagger depth by road so overlapping ribbons at junctions resolve
+    // deterministically instead of z-fighting. Asphalt sits above every
+    // shoulder; markings (offset -20) sit above every asphalt.
+    const roadShoulderMaterial = shoulderMaterial.clone();
+    roadShoulderMaterial.polygonOffset = true;
+    roadShoulderMaterial.polygonOffsetFactor = -(roadIndex + 1);
+    roadShoulderMaterial.polygonOffsetUnits = -(roadIndex + 1);
+    const roadAsphaltMaterial = asphaltMaterial.clone();
+    roadAsphaltMaterial.polygonOffset = true;
+    roadAsphaltMaterial.polygonOffsetFactor = -(roadIndex + 10);
+    roadAsphaltMaterial.polygonOffsetUnits = -(roadIndex + 10);
 
     const shoulder = new THREE.Mesh(
       ribbonGeometry(points, road.width + shoulderWidth * 2, shoulderY, road.closed),
-      shoulderMaterial,
+      roadShoulderMaterial,
     );
     shoulder.name = `${road.id}-shoulder`;
     shoulder.receiveShadow = true;
     group.add(shoulder);
 
-    const asphalt = new THREE.Mesh(ribbonGeometry(points, road.width, surfaceY, road.closed), asphaltMaterial);
+    const asphalt = new THREE.Mesh(ribbonGeometry(points, road.width, surfaceY, road.closed), roadAsphaltMaterial);
     asphalt.name = road.id;
     asphalt.receiveShadow = true;
     group.add(asphalt);
 
     if (!road.closed) {
       for (const end of road.points) {
-        const cap = new THREE.Mesh(new THREE.CircleGeometry(road.width / 2, 28), asphaltMaterial);
+        const cap = new THREE.Mesh(new THREE.CircleGeometry(road.width / 2, 28), roadAsphaltMaterial);
         cap.geometry.rotateX(-Math.PI / 2);
         cap.position.set(end.x, surfaceY, end.z);
         cap.name = `${road.id}-end-cap`;
@@ -206,7 +218,7 @@ export function createRoadMeshes() {
         group.add(cap);
       }
     }
-  }
+  });
 
   for (const markings of buildMarkings(getIntersections())) group.add(markings);
   return group;

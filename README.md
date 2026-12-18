@@ -91,7 +91,7 @@ arrive with V2, when there is a character and water physics to implement.
 
 ## Tests
 
-`npm test` runs 21 tests covering: plateau flatness under every road,
+`npm test` runs 22 tests covering: plateau flatness under every road,
 coastline continuity and water surrounding the island, segment chaining with
 no gaps, all 21 intersections, terrain-collider vs height-function agreement,
 asphalt height at every road segment and junction centre, shoulder/grass
