@@ -43,8 +43,8 @@ export const ROADS = Object.freeze([
   straight('main-street', 'Main Street', 'main', mainWidth, 0, -mainHalfLength, 0, mainHalfLength),
   straight('west-road', 'West Road', 'secondary', secondaryWidth, -260, -secondaryHalfLength, -260, secondaryHalfLength),
   straight('east-road', 'East Road', 'secondary', secondaryWidth, 260, -secondaryHalfLength, 260, secondaryHalfLength),
-  straight('south-road', 'South Road', 'secondary', secondaryWidth, -secondaryHalfLength, -260, secondaryHalfLength, -140),
-  straight('north-road', 'North Road', 'secondary', secondaryWidth, -secondaryHalfLength, 260, secondaryHalfLength, 140),
+  straight('south-road', 'South Road', 'secondary', secondaryWidth, -secondaryHalfLength, -260, secondaryHalfLength, -260),
+  straight('north-road', 'North Road', 'secondary', secondaryWidth, -secondaryHalfLength, 260, secondaryHalfLength, 260),
   ring('ring-road', 'Ring Road', secondaryWidth, ringRadius),
 ]);
 
