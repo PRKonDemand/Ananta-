@@ -3,73 +3,60 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>ANANTA — V1 Island &amp; Roads</title>
+    <meta name="theme-color" content="#0b2235" />
+    <title>ANANTA — Open World</title>
     <style>
-      html, body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        overflow: hidden;
-        background: #cfe6f5;
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      }
-      #game-canvas {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-      #loading {
-        position: fixed;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #173a52;
-        font-size: 18px;
-        letter-spacing: 0.08em;
-      }
-      .loading-error { color: #b3261e; padding: 24px; text-align: center; }
-      .hud {
-        position: fixed;
-        top: 14px;
-        left: 14px;
-        max-width: min(430px, calc(100vw - 28px));
-        padding: 12px 14px;
-        border-radius: 12px;
-        background: rgba(10, 26, 38, 0.72);
-        color: #eef6fb;
-        backdrop-filter: blur(6px);
-        user-select: none;
-      }
-      .hud-title { font-size: 20px; font-weight: 800; letter-spacing: 0.14em; }
-      .hud-title span { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.8; }
-      .hud-help { margin-top: 6px; font-size: 12.5px; line-height: 1.55; opacity: 0.92; }
-      .hud-buttons { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
-      .hud-buttons button {
-        border: 1px solid rgba(255, 255, 255, 0.35);
-        background: rgba(255, 255, 255, 0.12);
-        color: #fff;
-        border-radius: 8px;
-        padding: 7px 10px;
-        font-size: 12.5px;
-        cursor: pointer;
-      }
-      .hud-buttons button:hover { background: rgba(255, 255, 255, 0.24); }
-      .hud-stats { margin-top: 9px; font-size: 12px; opacity: 0.85; font-variant-numeric: tabular-nums; }
-      .hud-error { color: #ffb4ab; opacity: 1; }
-      @media (max-width: 600px) {
-        .hud { top: 10px; left: 10px; padding: 9px 11px; max-width: calc(100vw - 20px); }
-        .hud-title { font-size: 16px; }
-        .hud-help { font-size: 11px; line-height: 1.45; }
-        .hud-buttons { margin-top: 7px; gap: 6px; }
-        .hud-buttons button { padding: 6px 8px; font-size: 11.5px; }
-        .hud-stats { font-size: 11px; margin-top: 7px; }
+      html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#cfe6f5; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+      #game-canvas { display:block; width:100%; height:100%; }
+      #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#173a52; font-size:18px; letter-spacing:.08em; z-index:20; }
+      .loading-error { color:#b3261e; padding:24px; text-align:center; }
+      #game-hud { position:fixed; inset:0; z-index:10; pointer-events:none; user-select:none; color:#fff; }
+      #game-hud button, #game-hud input { pointer-events:auto; font:inherit; touch-action:none; }
+      #game-hud [hidden] { display:none !important; }
+      .game-brand { position:absolute; top:14px; left:14px; padding:9px 13px; border:1px solid #ffffff35; border-radius:11px; background:#081b2dcc; backdrop-filter:blur(8px); font-size:17px; font-weight:900; letter-spacing:.16em; }
+      .game-brand span { margin-left:6px; font-size:9px; letter-spacing:.1em; opacity:.72; }
+      .game-stats { position:absolute; top:58px; left:15px; padding:5px 8px; border-radius:6px; background:#081b2d99; color:#e5eff7; font-size:10px; font-variant-numeric:tabular-nums; }
+      .move-stick { position:absolute; left:26px; bottom:26px; width:142px; height:142px; border-radius:50%; pointer-events:auto; touch-action:none; background:#071b2b55; border:2px solid #d8edff70; box-shadow:inset 0 0 0 9px #ffffff0b,0 4px 22px #00111d55; display:grid; place-items:center; }
+      .stick-ring { width:76px; height:76px; border:1px solid #d8edff35; border-radius:50%; }
+      .stick-knob { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px; border-radius:50%; background:linear-gradient(145deg,#9fd8ff,#1875c5); border:2px solid #ffffffbb; box-shadow:0 3px 16px #001b35aa; }
+      .stick-caption { position:absolute; bottom:9px; font-size:9px; letter-spacing:.16em; color:#e8f5ffb0; font-weight:800; }
+      .hud-pill,.action-button,.settings-button { border:1px solid #ffffff88; color:#fff; background:#102b42c9; backdrop-filter:blur(8px); box-shadow:0 4px 16px #00111d55; font-weight:800; letter-spacing:.06em; }
+      .hud-pill { position:absolute; left:178px; bottom:119px; border-radius:20px; padding:10px 17px; font-size:11px; }
+      .hud-pill.active { background:#1476c9ed; border-color:#a7ddff; }
+      .right-controls { position:absolute; right:22px; bottom:24px; width:174px; height:190px; pointer-events:none; }
+      .action-button { position:absolute; display:flex; align-items:center; justify-content:center; border-radius:50%; width:66px; height:66px; font-size:11px; pointer-events:auto; }
+      [data-jump] { right:0; bottom:0; width:76px; height:76px; background:#1675bdc9; }
+      .interact-button { right:88px; bottom:18px; width:66px; height:66px; background:#1d765fc9; }
+      .vehicle-controls { display:none; position:absolute; inset:0; pointer-events:none; }
+      .vehicle-controls.visible { display:block; }
+      .gas-button { right:0; bottom:0; width:78px; height:78px; background:#1675bdde; }
+      .brake-button { right:88px; bottom:10px; width:66px; height:66px; background:#a84740dd; }
+      .exit-button { right:90px; bottom:96px; width:56px; height:56px; background:#344a5ddd; }
+      .settings-button { position:absolute; top:14px; right:14px; width:42px; height:42px; border-radius:50%; font-size:20px; }
+      .settings-panel { position:absolute; top:64px; right:14px; width:min(290px,calc(100vw - 28px)); padding:15px; border:1px solid #ffffff55; border-radius:13px; background:#081b2df2; backdrop-filter:blur(12px); box-shadow:0 12px 36px #00111d80; pointer-events:auto; }
+      .settings-heading { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:900; letter-spacing:.12em; margin-bottom:18px; }
+      .settings-heading button { border:0; background:none; color:#fff; font-size:24px; }
+      .settings-panel label { display:flex; justify-content:space-between; gap:12px; font-size:13px; }
+      .settings-panel label strong { color:#83ceff; }
+      .settings-panel input { width:100%; margin:16px 0 5px; accent-color:#2995e5; }
+      .settings-scale { display:flex; justify-content:space-between; color:#b7c8d5; font-size:10px; }
+      .settings-panel p,.settings-help { color:#c5d4df; font-size:11px; line-height:1.5; }
+      .settings-help { border-top:1px solid #ffffff24; padding-top:10px; }
+      @media (max-width:600px) {
+        .game-brand { top:9px; left:9px; font-size:14px; padding:7px 10px; }
+        .game-stats { top:48px; left:10px; font-size:9px; }
+        .move-stick { left:16px; bottom:17px; width:128px; height:128px; }
+        .stick-knob { width:49px; height:49px; margin:-24.5px; }
+        .hud-pill { left:151px; bottom:108px; }
+        .right-controls { right:12px; bottom:15px; transform:scale(.92); transform-origin:bottom right; }
+        .settings-button { top:9px; right:9px; }
+        .settings-panel { top:58px; right:9px; }
       }
     </style>
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
-    <div id="loading">ANANTA — building island…</div>
+    <div id="loading">ANANTA — preparing your world…</div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

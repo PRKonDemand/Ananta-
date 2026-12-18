@@ -3,12 +3,13 @@ import { createIslandCollider } from '../world/island/IslandColliders.js';
 import { createRoadMeshes } from '../world/roads/Roads.js';
 import { createRoadColliders } from '../world/roads/RoadColliders.js';
 import { createBuildings } from '../world/buildings/Buildings.js';
+import { createBuildingColliders } from '../world/buildings/BuildingColliders.js';
 import { Water } from '../world/waterways/Water.js';
 import { createSky } from '../world/environment/Sky.js';
 import { createLighting } from '../world/environment/Lighting.js';
 import { LandmarkManager } from '../world/landmarks/LandmarkManager.js';
 
-/** Builds the expanded island, procedural city, roads, landmarks and environment. */
+/** Builds the expanded city with walkable terrain and solid building footprints. */
 export class WorldManager {
   constructor(scene, physics) {
     this.scene = scene;
@@ -25,6 +26,7 @@ export class WorldManager {
     this.scene.add(createRoadMeshes());
     this.colliders.push(...createRoadColliders(this.physics));
     this.scene.add(createBuildings());
+    this.colliders.push(...createBuildingColliders(this.physics));
     this.landmarks = new LandmarkManager(this.scene, this.physics).build([1, 2]);
     this.colliders.push(...this.landmarks.colliders);
     this.water = new Water();
