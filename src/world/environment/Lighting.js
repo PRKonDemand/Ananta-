@@ -9,7 +9,10 @@ export function createLighting() {
   const sun = new THREE.DirectionalLight(0xfff0d9, 2.35);
   sun.position.set(650, 900, 480);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const coarse = typeof window !== 'undefined'
+    && (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+  const shadowSize = coarse ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.camera.left = -680;
   sun.shadow.camera.right = 680;
   sun.shadow.camera.top = 680;
