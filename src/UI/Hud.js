@@ -212,6 +212,41 @@ export class Hud {
     }
   }
 
+
+  /** Circular minimap: roads, landmarks, player arrow. */
+  drawMinimap(px, pz, yaw) {
+    const ctx = this.minimap?.getContext('2d');
+    if (!ctx) return;
+    const S = 132, C = S / 2, range = 520, scale = C / range;
+    ctx.clearRect(0, 0, S, S);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(C, C, C - 2, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = 'rgba(10,26,42,0.82)'; ctx.fillRect(0, 0, S, S);
+    const X = (wx) => C + (wx - px) * scale;
+    const Y = (wz) => C + (wz - pz) * scale;
+    ctx.strokeStyle = 'rgba(220,232,242,0.75)'; ctx.lineWidth = 3;
+    for (const v of [-260, 0, 260]) {
+      ctx.beginPath(); ctx.moveTo(X(v), Y(-460)); ctx.lineTo(X(v), Y(460)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(-460), Y(v)); ctx.lineTo(X(460), Y(v)); ctx.stroke();
+    }
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(X(0), Y(0), 350 * scale, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(430), Y(0)); ctx.lineTo(X(1240), Y(0)); ctx.stroke();
+    const dots = [[-70,-70,'#ffd166'],[70,70,'#ff6b9d'],[390,-165,'#7fd0ff'],[390,165,'#ff8c42'],[1240,0,'#9dff70']];
+    for (const [wx, wz, color] of dots) {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(X(wx), Y(wz), 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.translate(C, C); ctx.rotate(-yaw);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(4.5, 5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(201,168,106,0.95)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(C, C, C - 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#f3e9d2'; ctx.font = 'bold 10px Georgia';
+    ctx.textAlign = 'center'; ctx.fillText('N', C, 13);
+  }
+
   setStats({ fps, bodies, colliders }) {
     this.stats.textContent = `${fps} FPS · ${bodies} bodies · ${colliders} colliders`;
   }
