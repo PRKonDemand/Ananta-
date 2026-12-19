@@ -21,3 +21,12 @@ test('swipe up looks up, swipe down looks down', () => {
   assert.ok(lookPitchDelta(-100) < 0, 'swipe up decreases pitch (view rises)');
   assert.ok(lookPitchDelta(100) > 0, 'swipe down increases pitch (view lowers)');
 });
+
+test('camera damping is frame-rate independent and bounded', async () => {
+  const { dampFactor } = await import('../src/controls/PlayerCamera.js');
+  assert.ok(dampFactor(10, 1 / 60) > 0 && dampFactor(10, 1 / 60) < 1);
+  // Two half-steps close the same gap as one full step.
+  const one = 1 - dampFactor(10, 1 / 30);
+  const two = (1 - dampFactor(10, 1 / 60)) ** 2;
+  assert.ok(Math.abs(one - two) < 1e-9);
+});

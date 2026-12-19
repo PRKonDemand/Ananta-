@@ -61,7 +61,7 @@ export class Engine {
         p.z + sideZ,
       );
       this.player.setEnabled(true);
-      this.playerCamera.yaw = vehicle.yaw;
+      this.playerCamera.setYaw(vehicle.yaw);
       this.currentVehicle = null;
       this.hud.setVehicleMode(false);
       return;
@@ -72,7 +72,7 @@ export class Engine {
     this.currentVehicle = vehicle;
     this.player.setEnabled(false);
     this.player.setRiding(vehicle);
-    this.playerCamera.yaw = vehicle.yaw;
+    this.playerCamera.setYaw(vehicle.yaw);
     this.hud.setVehicleMode(vehicle);
   }
 
@@ -107,7 +107,7 @@ export class Engine {
       if (this.currentVehicle) {
         this.currentVehicle.update(input, STEP, this.hud.speedMultiplier);
       } else {
-        this.player.update(input, STEP, this.hud.speedMultiplier, this.playerCamera.yaw);
+        this.player.update(input, STEP, this.hud.speedMultiplier, this.playerCamera.desiredYaw);
       }
       this.physics.stepFixed(1);
       this.currentState = this.#snapshot();

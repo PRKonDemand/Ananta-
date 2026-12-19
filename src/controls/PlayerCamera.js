@@ -13,6 +13,18 @@ export function lookPitchDelta(dy) {
   return dy * 0.0035;
 }
 
+/** Frame-rate independent damping factor for smooth camera following. */
+export function dampFactor(rate, delta) {
+  return 1 - Math.exp(-rate * Math.min(delta, 0.1));
+}
+
+function dampAngle(current, target, rate, delta) {
+  let diff = (target - current) % (Math.PI * 2);
+  if (diff > Math.PI) diff -= Math.PI * 2;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return current + diff * dampFactor(rate, delta);
+}
+
 /** Third-person follow camera with a dedicated right-side touch look zone. */
 export class PlayerCamera {
   constructor(camera, canvas) {
@@ -20,6 +32,9 @@ export class PlayerCamera {
     this.canvas = canvas;
     this.yaw = 0;
     this.pitch = 0.34;
+    this.desiredYaw = 0;
+    this.desiredPitch = 0.34;
+    this.smoothedTarget = null;
     this.distance = 7.2;
     this.zoom = 1;
     this.target = new THREE.Vector3();
@@ -46,8 +61,9 @@ export class PlayerCamera {
         }
         this.lastPinch = distance;
       } else {
-        this.yaw += lookYawDelta(dx);
-        this.pitch = THREE.MathUtils.clamp(this.pitch + lookPitchDelta(dy), -0.35, 0.85);
+        this.desiredYaw += lookYawDelta(dx);
+        this.desiredPitch = THREE.MathUtils.clamp(
+          this.desiredPitch + lookPitchDelta(dy), -0.35, 0.85);
       }
     });
     const release = (event) => {
@@ -59,18 +75,46 @@ export class PlayerCamera {
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   }
 
+  /** Snap yaw immediately (vehicle enter/exit), no smoothing lag. */
+  setYaw(yaw) {
+    this.yaw = yaw;
+    this.desiredYaw = yaw;
+  }
+
+  /**
+   * Smooth follow, fully separated from physics: the camera chases a
+   * damped target with damped yaw/pitch/position, so physics steps and
+   * frame drops never shake the view.
+   */
   follow(target, delta, vehicle = false) {
     const desiredDistance = (vehicle ? 9.2 : 7.2) * this.zoom;
-    this.distance = THREE.MathUtils.lerp(this.distance, desiredDistance, 1 - Math.exp(-delta * 5));
-    this.target.set(target.x, target.y, target.z);
+    this.distance = THREE.MathUtils.lerp(
+      this.distance, desiredDistance, dampFactor(5, delta));
+
+    // Damped look angles: swipe input feels responsive but not twitchy.
+    this.yaw = dampAngle(this.yaw, this.desiredYaw, 14, delta);
+    this.pitch += (this.desiredPitch - this.pitch) * dampFactor(14, delta);
+
+    // Damped target: snap only on teleports, otherwise glide.
+    if (!this.smoothedTarget) {
+      this.smoothedTarget = new THREE.Vector3(target.x, target.y, target.z);
+    } else if (this.smoothedTarget.distanceTo(
+      new THREE.Vector3(target.x, target.y, target.z)) > 25) {
+      this.smoothedTarget.set(target.x, target.y, target.z);
+    } else {
+      this.smoothedTarget.lerp(
+        new THREE.Vector3(target.x, target.y, target.z), dampFactor(10, delta));
+    }
+    this.target.copy(this.smoothedTarget);
+
     const horizontal = Math.cos(this.pitch) * this.distance;
     const height = Math.sin(this.pitch) * this.distance + 0.35;
     const desired = new THREE.Vector3(
-      target.x + Math.sin(this.yaw) * horizontal,
-      target.y + height,
-      target.z + Math.cos(this.yaw) * horizontal,
+      this.target.x + Math.sin(this.yaw) * horizontal,
+      this.target.y + height,
+      this.target.z + Math.cos(this.yaw) * horizontal,
     );
-    this.camera.position.lerp(desired, 1 - Math.exp(-delta * 9));
+    this.camera.position.lerp(desired, dampFactor(8, delta));
     this.camera.lookAt(this.target);
   }
 }
