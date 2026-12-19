@@ -143,6 +143,41 @@ export class SoundManager {
       state.braking && speed > 7 ? 0.045 : 0, now, 0.05);
   }
 
+  /** Distant people talking: soft filtered voice-like murmurs. */
+  chatter() {
+    if (!this.ctx || this._muted) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      const base = 110 + Math.random() * 90;
+      osc.frequency.setValueAtTime(base, t + i * 0.16);
+      osc.frequency.linearRampToValueAtTime(base * (0.85 + Math.random() * 0.4), t + i * 0.16 + 0.13);
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass'; filter.frequency.value = 500 + Math.random() * 500; filter.Q.value = 2.5;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0, t + i * 0.16);
+      gain.gain.linearRampToValueAtTime(0.018, t + i * 0.16 + 0.04);
+      gain.gain.linearRampToValueAtTime(0, t + i * 0.16 + 0.15);
+      osc.connect(filter).connect(gain).connect(this.master);
+      osc.start(t + i * 0.16); osc.stop(t + i * 0.16 + 0.17);
+    }
+  }
+
+  /** Soft footstep tap. */
+  footstep() {
+    if (!this.ctx || this._muted) return;
+    const t = this.ctx.currentTime;
+    const src = this.#noiseSource();
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 420;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.05, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    src.connect(filter).connect(gain).connect(this.master);
+    setTimeout(() => { try { src.stop(); } catch {} }, 140);
+  }
+
   /** Short UI blip (enter/exit vehicle, button taps). */
   blip(frequency = 660) {
     if (!this.started) return;

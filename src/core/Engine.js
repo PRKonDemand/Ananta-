@@ -368,6 +368,19 @@ export class Engine {
     for (const vehicle of this.vehicles.vehicles) {
       if (vehicle.headlight) vehicle.headlight.intensity = (this.world.nightFactor || 0) * 260;
     }
+    // Ambient life: occasional distant chatter, footsteps while walking.
+    this.chatterTime = (this.chatterTime || 4) - delta;
+    if (this.chatterTime < 0) {
+      this.chatterTime = 5 + Math.random() * 9;
+      this.sound.chatter();
+    }
+    if (!this.currentVehicle && (input.moveX || input.moveY)) {
+      this.stepTime = (this.stepTime || 0) - delta;
+      if (this.stepTime < 0) {
+        this.stepTime = input.sprint ? 0.3 : 0.42;
+        this.sound.footstep();
+      }
+    }
     this.renderer.render(this.scene, this.camera);
 
     const budgetMs = this.loop.cappedTo45 ? 1000 / 45 : 1000 / 60;

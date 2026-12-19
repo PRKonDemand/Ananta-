@@ -13,7 +13,7 @@ export class Pedestrians {
     for (const x of [-8.8, 8.8]) routes.push({ axis: 'z', fixed: x, from: -420, to: 420 });
     for (const z of [-8.8, 8.8]) routes.push({ axis: 'x', fixed: z, from: -420, to: 420 });
     for (const x of [-268.8, 268.8]) routes.push({ axis: 'z', fixed: x, from: -330, to: 330 });
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 60; i++) {
       const route = routes[i % routes.length];
       const person = this.#makePerson(COLORS[i % COLORS.length]);
       this.group.add(person.root);
@@ -54,7 +54,34 @@ export class Pedestrians {
     return { root, limbs };
   }
 
+  #makePolicemen() {
+    this.police = [];
+    const spots = [[12, 12], [-12, -12], [272, 12], [-272, -12], [12, 272], [-12, -272]];
+    for (const [x, z] of spots) {
+      const person = this.#makePerson(0x1b2a4a);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.1, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf2f4f6 }));
+      cap.position.y = 1.74;
+      person.root.add(cap);
+      const vest = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.34, 0.52),
+        new THREE.MeshStandardMaterial({ color: 0xd8e021, emissive: 0x555500, emissiveIntensity: 0.4 }));
+      vest.position.y = 1.08;
+      person.root.add(vest);
+      person.root.position.set(x, 3.06, z);
+      this.group.add(person.root);
+      this.police.push({ ...person, phase: Math.random() * 6 });
+    }
+  }
+
   update(delta, playerPos) {
+    if (!this.police) this.#makePolicemen();
+    for (const cop of this.police) {
+      cop.phase += delta * 1.6;
+      // Directing traffic: one arm raised waving, body turns slowly.
+      cop.limbs.armR.rotation.x = -2.4 + Math.sin(cop.phase) * 0.45;
+      cop.limbs.armL.rotation.x = Math.sin(cop.phase * 0.5) * 0.3;
+      cop.root.rotation.y = Math.sin(cop.phase * 0.35) * 1.2;
+    }
     for (const p of this.people) {
       p.pos += p.dir * p.speed * delta;
       if (p.pos > p.route.to) { p.pos = p.route.to; p.dir = -1; }
