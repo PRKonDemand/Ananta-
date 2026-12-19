@@ -161,7 +161,7 @@ export class VehicleManager {
   constructor(scene, physics) {
     this.vehicles = [
       // 4 distinct modern cars
-      new DynamicCar(scene, physics, 3.7, -123, 0, 'sports'),
+      new DynamicCar(scene, physics, 9.5, -123, 0, 'sports'),
       new DynamicCar(scene, physics, 360, -140, 0, 'supercar'),
       new DynamicCar(scene, physics, 30, 190, Math.PI, 'sedan'),
       new DynamicCar(scene, physics, 380, 4, -Math.PI / 2, 'suv'),

@@ -172,16 +172,24 @@ export class Traffic {
           if (state !== 'green') target = Math.min(target, Math.max(0, (ahead - 9) * 0.7));
         }
       }
-      // Gap to nearest car ahead in same lane.
+      // Gap keeping: same-lane ahead AND crossing traffic at
+      // intersections — never overlap another car.
       positions.forEach((other, j) => {
         if (i === j) return;
         const dx = other.x - pos.x;
         const dz = other.z - pos.z;
         const ahead = dx * pos.dirX + dz * pos.dirZ;
         const lateral = Math.abs(dx * pos.dirZ - dz * pos.dirX);
-        if (ahead > 0 && ahead < 16 && lateral < 2.5) {
-          target = Math.min(target, Math.max(0, (ahead - 7) * 0.9));
+        if (ahead > 0 && ahead < 18 && lateral < 2.5) {
+          target = Math.min(target, Math.max(0, (ahead - 8) * 0.9));
         }
+        // Crossing car inside the junction box ahead: yield.
+        const dist = Math.hypot(dx, dz);
+        if (ahead > 2 && ahead < 13 && lateral >= 2.5 && lateral < 9 && dist < 14) {
+          target = Math.min(target, Math.max(0, (ahead - 7) * 0.8));
+        }
+        // Absolute minimum separation, any direction.
+        if (dist < 6.5 && ahead > 0) target = 0;
       });
       car.speed += THREE.MathUtils.clamp(target - car.speed, -7 * dt, 3.2 * dt);
       const a = car.loop[car.segment];
