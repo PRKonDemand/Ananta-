@@ -22,7 +22,16 @@ export function installLandscapeMode(onResize) {
 
   // Defer one frame: innerWidth/innerHeight can lag the orientationchange
   // event, which would leave the camera aspect swapped.
-  const handleResize = () => requestAnimationFrame(() => onResize?.());
+  // Rotate hint shows only until landscape is achieved once. After that
+  // it never returns — app switches / fullscreen exits must not trap
+  // the player behind it again.
+  const markLandscapeDone = () => {
+    if (window.innerWidth > window.innerHeight) {
+      document.body.classList.add('landscape-done');
+    }
+  };
+  markLandscapeDone();
+  const handleResize = () => requestAnimationFrame(() => { markLandscapeDone(); onResize?.(); });
   window.addEventListener('resize', handleResize);
   window.addEventListener('orientationchange', handleResize);
   window.visualViewport?.addEventListener('resize', handleResize);
@@ -71,7 +80,9 @@ export function installLandscapeMode(onResize) {
   document.addEventListener('fullscreenchange', () => {
     if (document.fullscreenElement) {
       wasFullscreen = true;
-    } else if (wasFullscreen) {
+    } else if (wasFullscreen && document.visibilityState === 'visible') {
+      // Only a visible exit counts as the user choosing to leave;
+      // app-switching also drops fullscreen and must not block relock.
       userExitedFullscreen = true;
       window.removeEventListener('pointerdown', requestLandscape);
     }

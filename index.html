@@ -96,6 +96,7 @@
       .menu-back { margin:18px auto 0; width:min(240px,70vw); }
       @media (orientation:portrait) and (pointer:coarse) {
         #rotate-overlay { display:flex; }
+        body.landscape-done #rotate-overlay { display:none !important; }
       }
       /* Landscape phones (short height): compact HUD, thumbs at the sides. */
       @media (orientation:landscape) and (max-height:500px) {
