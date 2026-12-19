@@ -9,31 +9,60 @@ const PLAYER_START = Object.freeze({ x: -3.8, y: WORLD.roads.surfaceY + 0.9, z: 
 function makeAvatar() {
   const root = new THREE.Group();
   root.name = 'PlayerAvatar';
-  const skin = new THREE.MeshStandardMaterial({ color: 0xc88f68, roughness: 0.82 });
-  const shirt = new THREE.MeshStandardMaterial({ color: 0x1678bd, roughness: 0.72 });
-  const trousers = new THREE.MeshStandardMaterial({ color: 0x263849, roughness: 0.9 });
-  const shoes = new THREE.MeshStandardMaterial({ color: 0x20252a, roughness: 0.9 });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.29, 0.46, 4, 8), shirt);
+  const skin = new THREE.MeshStandardMaterial({ color: 0xd9a077, roughness: 0.75 });
+  const jacket = new THREE.MeshStandardMaterial({ color: 0x123a6d, roughness: 0.6 });
+  const accent = new THREE.MeshStandardMaterial({ color: 0x37c8e8, roughness: 0.5 });
+  const trousers = new THREE.MeshStandardMaterial({ color: 0x1d2733, roughness: 0.85 });
+  const shoes = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.6 });
+  const hair = new THREE.MeshStandardMaterial({ color: 0x1a120b, roughness: 0.9 });
+  // Torso: modern jacket with accent stripe and collar.
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.29, 0.46, 4, 10), jacket);
   torso.position.y = 0.02;
   root.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), skin);
-  head.position.y = 0.57;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.09, 0.52), accent);
+  stripe.position.y = 0.16;
+  root.add(stripe);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.055, 8, 16), accent);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.42;
+  root.add(collar);
+  // Head with hair cap and face.
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.195, 18, 14), skin);
+  head.position.y = 0.6;
   root.add(head);
-  const legGeometry = new THREE.CapsuleGeometry(0.105, 0.34, 3, 6);
+  const hairCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.205, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), hair);
+  hairCap.position.y = 0.625;
+  root.add(hairCap);
+  for (const dx of [-0.07, 0.07]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0x14100c }));
+    eye.position.set(dx, 0.62, -0.185);
+    root.add(eye);
+  }
+  // Legs + white sneakers with accent sole.
+  const legGeometry = new THREE.CapsuleGeometry(0.105, 0.34, 3, 8);
   for (const x of [-0.14, 0.14]) {
     const leg = new THREE.Mesh(legGeometry, trousers);
     leg.position.set(x, -0.48, 0);
     root.add(leg);
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.1, 0.3), shoes);
-    shoe.position.set(x, -0.78, -0.045);
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.1, 0.32), shoes);
+    shoe.position.set(x, -0.78, -0.05);
     root.add(shoe);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.34), accent);
+    sole.position.set(x, -0.845, -0.05);
+    root.add(sole);
   }
-  const armGeometry = new THREE.CapsuleGeometry(0.075, 0.38, 3, 6);
+  // Arms with skin hands.
+  const armGeometry = new THREE.CapsuleGeometry(0.075, 0.38, 3, 8);
   for (const side of [-1, 1]) {
-    const arm = new THREE.Mesh(armGeometry, shirt);
+    const arm = new THREE.Mesh(armGeometry, jacket);
     arm.position.set(side * 0.34, 0.02, 0);
     arm.rotation.z = side * -0.12;
     root.add(arm);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), skin);
+    hand.position.set(side * 0.39, -0.3, 0);
+    root.add(hand);
   }
   root.traverse((object) => {
     if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }

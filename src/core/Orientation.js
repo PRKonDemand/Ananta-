@@ -27,33 +27,32 @@ export function installLandscapeMode(onResize) {
   window.addEventListener('orientationchange', handleResize);
   window.visualViewport?.addEventListener('resize', handleResize);
 
+  // 5-second intro, then fade out (tap skips).
+  const intro = document.getElementById('intro-overlay');
+  if (intro) {
+    const finish = () => intro.classList.add('done');
+    setTimeout(finish, 5000);
+    intro.addEventListener('pointerdown', finish, { once: true });
+  }
   if (!coarse) return { coarsePointer: false };
 
-  // Start screen: one clear Yes button. The tap is the user gesture that
-  // fullscreen + orientation lock require, so the phone asks permission
-  // then and the game rotates to landscape.
-  const overlay = document.getElementById('start-overlay');
-  const yesButton = document.getElementById('start-yes');
-  overlay?.classList.add('visible');
-
+  // Automatic landscape: no asking. Try immediately, and again on the
+  // first touch anywhere (fullscreen + orientation lock need a gesture).
   let attempted = false;
   const requestLandscape = async () => {
     if (attempted) return;
     attempted = true;
-    overlay?.classList.remove('visible');
     try {
       if (!document.fullscreenElement) {
         await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
       }
-    } catch {
-      // Fullscreen unsupported/denied: overlay fallback still applies.
-    }
+    } catch { /* unsupported/denied: rotate overlay fallback */ }
     try {
       await screen.orientation?.lock?.('landscape');
-    } catch {
-      // Orientation lock unsupported (e.g. iOS Safari): overlay fallback.
-    }
+    } catch { /* unsupported: rotate overlay fallback */ }
   };
-  yesButton?.addEventListener('click', requestLandscape, { once: true });
+  requestLandscape();
+  window.addEventListener('pointerdown', () => { attempted = false; requestLandscape(); }, { once: true });
+
   return { coarsePointer: true };
 }

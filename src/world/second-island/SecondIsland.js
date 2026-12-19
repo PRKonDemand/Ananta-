@@ -60,6 +60,11 @@ export function secondIslandHeightAt(x, z) {
     height = height * (1 - corridor) + Math.max(height, landingY) * corridor;
     if (x >= 960 && x <= 1040) height = height * (1 - corridor) + landingY * corridor;
   }
+  // Airport flattening: runway + apron + terminal area sits level at 6 m.
+  const airportMask = smootherstep((x - 1125) / 45)
+    * (1 - smootherstep((x - 1285) / 45))
+    * (1 - smootherstep((Math.abs(z) - 235) / 55));
+  if (airportMask > 0) height = height * (1 - airportMask) + 6.0 * airportMask;
   return height;
 }
 

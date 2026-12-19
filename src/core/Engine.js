@@ -47,7 +47,6 @@ export class Engine {
     this.sound = new SoundManager();
     this.prevJumpInput = false;
     const unlockAudio = () => this.sound.unlock();
-    document.getElementById('start-yes')?.addEventListener('click', unlockAudio);
     window.addEventListener('pointerdown', unlockAudio, { once: true });
 
     this.currentState = this.#snapshot();
@@ -59,7 +58,13 @@ export class Engine {
 
   #interact() {
     const elevator = this.world.elevator;
-    if (this.inElevator) return; // riding: exit is automatic on arrival
+    if (this.inElevator) {
+      // Stop / resume the lift anywhere.
+      const lift = this.world.elevator;
+      if (lift.moving) { lift.stop(); this.sound.blip(620); }
+      else if (lift.stopped) { lift.resume(); this.sound.blip(880); }
+      return;
+    }
     if (!this.currentVehicle && elevator && !elevator.moving
       && elevator.distanceTo(this.player.position) < 9) {
       this.inElevator = true;
@@ -176,15 +181,17 @@ export class Engine {
       this.player.avatar.position.set(cabin.x, cabin.y + 0.25, cabin.z);
       this.player.avatar.rotation.y = this.playerCamera.desiredYaw + Math.PI;
       this.hud.setActionLabel(elevator.moving
-        ? `LIFT ${Math.round(elevator.floorY)} m` : null);
+        ? `⏸ STOP · ${Math.round(elevator.floorY)} m`
+        : `▶ RESUME · ${Math.round(elevator.floorY)} m`);
       this.playerCamera.follow(
         { x: cabin.x, y: cabin.y + 1.7, z: cabin.z }, delta, false);
       if (arrived) {
         this.inElevator = false;
         this.hud.setActionLabel(null);
         if (elevator.atTop) {
-          // Step out onto the observation deck walkway.
-          this.player.setPosition(cabin.x + 4.5, cabin.y + 1.1, cabin.z + 4.5);
+          // Step out toward the tower onto the observation-deck walkway
+          // (cabin is NE of the tower; deck is back toward centre).
+          this.player.setPosition(cabin.x - 4.5, cabin.y + 1.1, cabin.z - 4.5);
         } else {
           this.player.setPosition(cabin.x + 6, cabin.y + 1.1, cabin.z + 6);
         }
@@ -216,6 +223,17 @@ export class Engine {
         { x: playerRender.x, y: playerRender.y + 0.82, z: playerRender.z }, delta, false);
     }
 
+    // Collision sound: sudden speed loss while driving = impact.
+    if (this.currentVehicle) {
+      const speedNow = Math.abs(this.currentVehicle.speed);
+      if (this.prevVehicleSpeed !== undefined
+        && this.prevVehicleSpeed - speedNow > 4.5 && !input.brake) {
+        this.sound.crash(Math.min(1, (this.prevVehicleSpeed - speedNow) / 12));
+      }
+      this.prevVehicleSpeed = speedNow;
+    } else {
+      this.prevVehicleSpeed = undefined;
+    }
     if (input.jump && !this.prevJumpInput && !this.currentVehicle) this.sound.jump();
     this.prevJumpInput = !!input.jump;
     if (this.currentVehicle?.kind === 'car') {
@@ -223,7 +241,7 @@ export class Engine {
       const yaw = this.currentVehicle.yaw;
       const lateralSlip = Math.abs(v.x * Math.cos(yaw) - v.z * Math.sin(yaw)) / 8;
       this.sound.update({
-        inVehicle: true,
+        inVehicle: true, kind: 'car', braking: !!input.brake,
         rpm: this.currentVehicle.rpm,
         speed: this.currentVehicle.speed,
         throttle: input.accelerator ? 1 : Math.max(0, input.moveY || 0),
@@ -231,7 +249,8 @@ export class Engine {
       });
     } else if (this.currentVehicle) {
       this.sound.update({
-        inVehicle: true, rpm: 1200 + Math.abs(this.currentVehicle.speed) * 220,
+        inVehicle: true, kind: 'bike', braking: !!input.brake,
+        rpm: 1800 + Math.abs(this.currentVehicle.speed) * 420,
         speed: this.currentVehicle.speed,
         throttle: input.accelerator ? 1 : 0, lateralSlip: 0,
       });
@@ -239,7 +258,7 @@ export class Engine {
       this.sound.update({ inVehicle: false, speed: 0, lateralSlip: 0 });
     }
 
-    this.world.update(elapsed);
+    this.world.update(elapsed, delta);
     this.renderer.render(this.scene, this.camera);
 
     this.#fpsFrames++;

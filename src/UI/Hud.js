@@ -24,8 +24,8 @@ export class Hud {
         <button class="action-button" data-jump>JUMP</button>
         <button class="action-button interact-button" data-action>ENTER</button>
         <div class="vehicle-controls" data-vehicle-controls>
-          <button class="action-button gas-button" data-gas>GAS</button>
-          <button class="action-button brake-button" data-brake>BRAKE</button>
+          <button class="action-button gas-button" data-gas>▲<br>GAS</button>
+          <button class="action-button brake-button" data-brake>▼<br>BRAKE</button>
           <button class="action-button exit-button" data-exit>EXIT</button>
         </div>
       </div>

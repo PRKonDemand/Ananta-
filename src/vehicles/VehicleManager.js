@@ -38,9 +38,9 @@ function createCarVisual() {
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return root;
 }
-function createBikeVisual() {
+function createBikeVisual(color = 0xc73d32) {
   const root = new THREE.Group();
-  const frame = new THREE.MeshStandardMaterial({ color: 0xc73d32, metalness: 0.5, roughness: 0.35 });
+  const frame = new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.35 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x20252a, roughness: 0.88 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x9aa8b1, metalness: 0.72, roughness: 0.32 });
   wheel(root, 0, -0.34, -0.78, 0.42);
@@ -70,9 +70,9 @@ function createBikeVisual() {
 }
 
 class ArcadeVehicle {
-  constructor(scene, physics, kind, x, z) {
+  constructor(scene, physics, kind, x, z, yaw = 0, color = 0xc73d32) {
     this.scene = scene; this.physics = physics; this.kind = kind;
-    this.yaw = 0; this.speed = 0;
+    this.yaw = yaw; this.speed = 0; this.lean = 0; this.steerSmooth = 0;
     this.maxSpeed = kind === 'car' ? 16 : 12;
     this.acceleration = kind === 'car' ? 9 : 7;
     this.turnRate = kind === 'car' ? 1.45 : 1.8;
@@ -94,7 +94,7 @@ class ArcadeVehicle {
     this.controller.setMinSlopeSlideAngle(18 * Math.PI / 180);
     this.controller.enableAutostep(0.18, 0.2, true);
     this.controller.enableSnapToGround(0.5);
-    this.visual = kind === 'car' ? createCarVisual() : createBikeVisual();
+    this.visual = createBikeVisual(color);
     this.visual.name = kind === 'car' ? 'PlayerCar' : 'PlayerBike';
     this.scene.add(this.visual);
     this.syncVisual();
@@ -113,7 +113,10 @@ class ArcadeVehicle {
     if (Math.abs(this.speed) < 0.08) this.speed = 0;
 
     const steerFactor = Math.min(1, Math.abs(this.speed) / 3.2);
-    this.yaw -= steering * this.turnRate * steerFactor * dt * (this.speed < 0 ? -1 : 1);
+    this.steerSmooth += (steering - this.steerSmooth) * Math.min(1, dt * 7);
+    this.yaw -= this.steerSmooth * this.turnRate * steerFactor * dt * (this.speed < 0 ? -1 : 1);
+    this.lean += ((this.steerSmooth * Math.min(1, Math.abs(this.speed) / 10) * 0.45) - this.lean)
+      * Math.min(1, dt * 5);
     const forwardX = -Math.sin(this.yaw), forwardZ = -Math.cos(this.yaw);
     const desired = { x: forwardX * this.speed * dt, y: -3 * dt, z: forwardZ * this.speed * dt };
     this.controller.computeColliderMovement(this.collider, desired);
@@ -132,13 +135,13 @@ class ArcadeVehicle {
   syncVisual() {
     const p = this.body.translation();
     this.visual.position.set(p.x, p.y + (this.kind === 'bike' ? 0.36 : 0), p.z);
-    this.visual.rotation.y = this.yaw;
+    this.visual.rotation.set(0, this.yaw, this.lean || 0);
   }
 
   /** Place the vehicle visual at an interpolated render transform. */
   setVisualTransform({ x, y, z, yaw }) {
     this.visual.position.set(x, y + (this.kind === 'bike' ? 0.36 : 0), z);
-    this.visual.rotation.y = yaw;
+    this.visual.rotation.set(0, yaw, this.lean || 0);
   }
 
   get position() { return this.body.translation(); }
@@ -157,8 +160,16 @@ class ArcadeVehicle {
 export class VehicleManager {
   constructor(scene, physics) {
     this.vehicles = [
-      new ArcadeVehicle(scene, physics, 'bike', -3.8, -123),
-      new DynamicCar(scene, physics, 3.7, -123),
+      // 4 distinct modern cars
+      new DynamicCar(scene, physics, 3.7, -123, 0, 'sports'),
+      new DynamicCar(scene, physics, 360, -140, 0, 'supercar'),
+      new DynamicCar(scene, physics, 30, 190, Math.PI, 'sedan'),
+      new DynamicCar(scene, physics, 380, 4, -Math.PI / 2, 'suv'),
+      // 4 bikes in different areas
+      new ArcadeVehicle(scene, physics, 'bike', -3.8, -123, 0, 0xc73d32),
+      new ArcadeVehicle(scene, physics, 'bike', -30, -30, Math.PI / 4, 0x1f6fd6),
+      new ArcadeVehicle(scene, physics, 'bike', 360, 140, 0, 0x1faa59),
+      new ArcadeVehicle(scene, physics, 'bike', 1010, -8, -Math.PI / 2, 0xf07d18),
     ];
   }
   nearest(position, maxDistance = 6.5) {

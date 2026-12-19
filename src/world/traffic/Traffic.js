@@ -1,0 +1,193 @@
+import * as THREE from 'three';
+
+/**
+ * City traffic: traffic lights at the main intersections (NS/EW phases
+ * with yellow) and AI cars driving road loops, stopping at red lights
+ * and keeping distance from the car ahead. Cars are simple modern
+ * low-poly models with headlights/taillights; they are visual traffic
+ * (no physics bodies) so they cost almost nothing on Android.
+ */
+const INTERSECTIONS = [
+  [0, 0], [260, 0], [-260, 0], [0, 260], [0, -260],
+  [260, 260], [260, -260], [-260, 260], [-260, -260],
+];
+
+// Rectangular driving loops on the road network (right-hand lane offset).
+const LOOPS = [
+  { points: [[3.5, -260], [3.5, 260], [-3.5, 260], [-3.5, -260]] },
+  { points: [[-260, 3.5], [260, 3.5], [260, -3.5], [-260, -3.5]] },
+  { points: [[263.5, -260], [263.5, 260], [256.5, 260], [256.5, -260]] },
+  { points: [[-256.5, -260], [-256.5, 260], [-263.5, 260], [-263.5, -260]] },
+];
+const CAR_COLORS = [0xd61f2c, 0x1f6fd6, 0xf2f4f6, 0x14181d, 0xf0b429, 0x1faa59, 0x8e44ad, 0xe67e22];
+
+function createTrafficCar(color) {
+  const group = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.3 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x10161d, metalness: 0.4, roughness: 0.15 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 4.2), paint);
+  body.position.y = 0.55;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 2.0), glass);
+  cabin.position.set(0, 1.05, 0.1);
+  group.add(body, cabin);
+  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.95 });
+  for (const dx of [-0.85, 0.85]) for (const dz of [-1.35, 1.35]) {
+    const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(dx, 0.36, dz);
+    group.add(wheel);
+  }
+  for (const dx of [-0.6, 0.6]) {
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.06),
+      new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+    head.position.set(dx, 0.62, -2.12);
+    group.add(head);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.06),
+      new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
+    tail.position.set(dx, 0.66, 2.12);
+    group.add(tail);
+  }
+  group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return group;
+}
+
+export class Traffic {
+  constructor(scene) {
+    this.group = new THREE.Group();
+    this.group.name = 'Traffic';
+    this.phaseTime = 0;
+    this.lights = [];
+    this.#buildLights();
+    this.cars = [];
+    let colorIndex = 0;
+    LOOPS.forEach((loop, loopIndex) => {
+      const count = 4;
+      for (let i = 0; i < count; i++) {
+        const visual = createTrafficCar(CAR_COLORS[colorIndex++ % CAR_COLORS.length]);
+        this.group.add(visual);
+        this.cars.push({
+          visual,
+          loop: loop.points,
+          segment: i % loop.points.length,
+          t: (i / count + loopIndex * 0.13) % 1,
+          speed: 0,
+          cruise: 9 + (colorIndex % 4) * 1.6,
+        });
+      }
+    });
+    scene.add(this.group);
+    this.#syncCars();
+  }
+
+  /** Current light state for a travel axis: 'green' | 'yellow' | 'red'. */
+  lightState(axis) {
+    const cycle = this.phaseTime % 24;
+    if (axis === 'ns') {
+      if (cycle < 9) return 'green';
+      if (cycle < 11) return 'yellow';
+      return 'red';
+    }
+    if (cycle < 12) return 'red';
+    if (cycle < 21) return 'green';
+    if (cycle < 23) return 'yellow';
+    return 'red';
+  }
+
+  #buildLights() {
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x374151, metalness: 0.6, roughness: 0.4 });
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
+    for (const [ix, iz] of INTERSECTIONS) {
+      for (const [dx, dz, axis] of [[8, 8, 'ns'], [-8, -8, 'ns'], [8, -8, 'ew'], [-8, 8, 'ew']]) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.4, 8), poleMat);
+        pole.position.set(ix + dx, 3.06 + 2.7, iz + dz);
+        this.group.add(pole);
+        const housing = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.5, 0.55), boxMat);
+        housing.position.set(ix + dx, 3.06 + 5.6, iz + dz);
+        this.group.add(housing);
+        const lamps = {};
+        [['red', 0xff2222, 0.48], ['yellow', 0xffbb00, 0], ['green', 0x22dd55, -0.48]]
+          .forEach(([name, color, dy]) => {
+            const lamp = new THREE.Mesh(
+              new THREE.SphereGeometry(0.19, 10, 8),
+              new THREE.MeshBasicMaterial({ color: 0x222222 }));
+            lamp.position.set(ix + dx, 3.06 + 5.6 + dy, iz + dz);
+            lamp.userData.onColor = color;
+            this.group.add(lamp);
+            lamps[name] = lamp;
+          });
+        this.lights.push({ axis, lamps });
+      }
+    }
+  }
+
+  #segmentLength(a, b) { return Math.hypot(b[0] - a[0], b[1] - a[1]); }
+
+  #carPosition(car) {
+    const a = car.loop[car.segment];
+    const b = car.loop[(car.segment + 1) % car.loop.length];
+    return {
+      x: a[0] + (b[0] - a[0]) * car.t,
+      z: a[1] + (b[1] - a[1]) * car.t,
+      dirX: Math.sign(b[0] - a[0]),
+      dirZ: Math.sign(b[1] - a[1]),
+    };
+  }
+
+  update(delta) {
+    const dt = Math.min(delta, 0.05);
+    this.phaseTime += dt;
+    // Light lamps.
+    for (const { axis, lamps } of this.lights) {
+      const state = this.lightState(axis);
+      for (const [name, lamp] of Object.entries(lamps)) {
+        lamp.material.color.setHex(name === state ? lamp.userData.onColor : 0x222222);
+      }
+    }
+    // AI cars: cruise, stop at red/yellow, keep gap to car ahead.
+    const positions = this.cars.map((car) => this.#carPosition(car));
+    this.cars.forEach((car, i) => {
+      const pos = positions[i];
+      const axis = pos.dirZ !== 0 ? 'ns' : 'ew';
+      let target = car.cruise;
+      // Approaching an intersection on this axis?
+      for (const [ix, iz] of INTERSECTIONS) {
+        const ahead = axis === 'ns'
+          ? (iz - pos.z) * pos.dirZ : (ix - pos.x) * pos.dirX;
+        const lateral = axis === 'ns' ? Math.abs(ix - pos.x) : Math.abs(iz - pos.z);
+        if (ahead > 6 && ahead < 26 && lateral < 6) {
+          const state = this.lightState(axis);
+          if (state !== 'green') target = Math.min(target, Math.max(0, (ahead - 9) * 0.7));
+        }
+      }
+      // Gap to nearest car ahead in same lane.
+      positions.forEach((other, j) => {
+        if (i === j) return;
+        const dx = other.x - pos.x;
+        const dz = other.z - pos.z;
+        const ahead = dx * pos.dirX + dz * pos.dirZ;
+        const lateral = Math.abs(dx * pos.dirZ - dz * pos.dirX);
+        if (ahead > 0 && ahead < 16 && lateral < 2.5) {
+          target = Math.min(target, Math.max(0, (ahead - 7) * 0.9));
+        }
+      });
+      car.speed += THREE.MathUtils.clamp(target - car.speed, -7 * dt, 3.2 * dt);
+      const a = car.loop[car.segment];
+      const b = car.loop[(car.segment + 1) % car.loop.length];
+      car.t += (car.speed * dt) / this.#segmentLength(a, b);
+      if (car.t >= 1) {
+        car.t = 0;
+        car.segment = (car.segment + 1) % car.loop.length;
+      }
+    });
+    this.#syncCars();
+  }
+
+  #syncCars() {
+    for (const car of this.cars) {
+      const pos = this.#carPosition(car);
+      car.visual.position.set(pos.x, 3.06, pos.z);
+      car.visual.rotation.y = Math.atan2(-pos.dirX, -pos.dirZ);
+    }
+  }
+}

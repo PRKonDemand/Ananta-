@@ -38,29 +38,38 @@ function createWheelVisual() {
   return group;
 }
 
-function createCarVisual() {
+export const CAR_STYLES = {
+  sports: { color: 0x0f6fd6, bodyH: 0.5, cabinH: 0.55, spoiler: true, name: 'Sports' },
+  supercar: { color: 0xd61f2c, bodyH: 0.42, cabinH: 0.45, spoiler: true, name: 'Supercar' },
+  sedan: { color: 0x14181d, bodyH: 0.58, cabinH: 0.62, spoiler: false, name: 'Sedan' },
+  suv: { color: 0xf2f4f6, bodyH: 0.78, cabinH: 0.8, spoiler: false, name: 'SUV' },
+};
+
+function createCarVisual(styleName = 'sports') {
+  const style = CAR_STYLES[styleName] ?? CAR_STYLES.sports;
   const root = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({
-    color: 0x0f6fd6, metalness: 0.65, roughness: 0.22,
+    color: style.color, metalness: 0.65, roughness: 0.22,
   });
   const glass = new THREE.MeshStandardMaterial({
     color: 0x10161d, metalness: 0.4, roughness: 0.12,
   });
   const dark = new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.8 });
   // Low, wide sports body: main shell, nose wedge, cabin, spoiler.
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 4.3), paint);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, style.bodyH, 4.3), paint);
   body.position.y = 0.08;
   const nose = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 0.9), paint);
   nose.position.set(0, -0.02, -2.2);
   nose.rotation.x = 0.16;
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.55, 2.0), glass);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, style.cabinH, 2.0), glass);
   cabin.position.set(0, 0.55, 0.15);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 1.7), paint);
   roof.position.set(0, 0.86, 0.2);
   const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.07, 0.42), dark);
   spoiler.position.set(0, 0.72, 2.05);
   spoiler.rotation.x = -0.18;
-  root.add(body, nose, cabin, roof, spoiler);
+  root.add(body, nose, cabin, roof);
+  if (style.spoiler) root.add(spoiler);
   for (const x of [-0.7, 0.7]) {
     const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4, 0.08), dark);
     strut.position.set(x, 0.5, 2.0);
@@ -74,6 +83,10 @@ function createCarVisual() {
     taillight.position.set(x, 0.22, 2.16);
     root.add(taillight);
   }
+  const lightBar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.07, 0.05),
+    new THREE.MeshBasicMaterial({ color: 0x9fe8ff }));
+  lightBar.position.set(0, 0.2, -2.64);
+  root.add(lightBar);
   const wheels = WHEEL_LOCAL.map((wheel) => {
     const visual = createWheelVisual();
     visual.position.set(wheel.x, -0.31, wheel.z);
@@ -85,10 +98,11 @@ function createCarVisual() {
 }
 
 export class DynamicCar {
-  constructor(scene, physics, x, z) {
+  constructor(scene, physics, x, z, yaw = 0, styleName = 'sports') {
     this.scene = scene;
     this.physics = physics;
     this.kind = 'car';
+    this.styleName = styleName;
     this.gear = 0;
     this.rpm = CAR.idleRpm;
     this.steerAngle = 0;
@@ -100,6 +114,7 @@ export class DynamicCar {
     this.body = physics.world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(x, WORLD.roads.surfaceY + 0.75, z)
+        .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
         .setLinearDamping(0.02)
         .setAngularDamping(0.6)
         .setCanSleep(false)
@@ -114,7 +129,7 @@ export class DynamicCar {
         .setCollisionGroups(Groups.vehicle),
       this.body,
     );
-    const { root, wheels } = createCarVisual();
+    const { root, wheels } = createCarVisual(styleName);
     this.visual = root;
     this.visual.name = 'PlayerCar';
     this.wheelVisuals = wheels;

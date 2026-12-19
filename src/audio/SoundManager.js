@@ -65,6 +65,16 @@ export class SoundManager {
     this.tyreGain.gain.value = 0;
     tyreNoise.connect(tyreFilter).connect(this.tyreGain).connect(this.master);
 
+    // Brake squeal: narrow high band, gain driven by hard braking.
+    const brakeNoise = this.#noiseSource();
+    const brakeFilter = this.ctx.createBiquadFilter();
+    brakeFilter.type = 'bandpass';
+    brakeFilter.frequency.value = 3400;
+    brakeFilter.Q.value = 9;
+    this.brakeGain = this.ctx.createGain();
+    this.brakeGain.gain.value = 0;
+    brakeNoise.connect(brakeFilter).connect(this.brakeGain).connect(this.master);
+
     // Gentle ambient breeze, always very quiet.
     const ambient = this.#noiseSource();
     const ambientFilter = this.ctx.createBiquadFilter();
@@ -99,7 +109,9 @@ export class SoundManager {
     const smooth = 0.08;
     if (state.inVehicle) {
       const rpm = Math.max(700, state.rpm || 900);
-      const baseFreq = 28 + rpm * 0.016; // ~42 Hz idle, ~137 Hz redline
+      // Bike engine sits much higher and raspier than the car.
+      const pitchFactor = state.kind === 'bike' ? 1.9 : 1;
+      const baseFreq = (28 + rpm * 0.016) * pitchFactor;
       this.engineOsc.frequency.setTargetAtTime(baseFreq, now, smooth);
       this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5 + 2, now, smooth);
       this.engineFilter.frequency.setTargetAtTime(
@@ -115,6 +127,8 @@ export class SoundManager {
     const slip = Math.min(1, Math.abs(state.lateralSlip || 0));
     this.tyreGain.gain.setTargetAtTime(
       speed > 6 ? slip * 0.06 : 0, now, 0.06);
+    this.brakeGain?.gain.setTargetAtTime(
+      state.braking && speed > 7 ? 0.045 : 0, now, 0.05);
   }
 
   /** Short UI blip (enter/exit vehicle, button taps). */
@@ -133,5 +147,21 @@ export class SoundManager {
 
   jump() {
     this.blip(440);
+  }
+
+  /** Collision thud: low sine drop + noise burst, scaled by impact. */
+  crash(intensity = 0.5) {
+    if (!this.started) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(120, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+    gain.gain.setValueAtTime(Math.min(0.5, 0.15 + intensity * 0.4), now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    osc.connect(gain).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.35);
   }
 }

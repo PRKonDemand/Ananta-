@@ -78,6 +78,24 @@ export class ShanghaiElevator {
     if (this.moving) return false;
     this.targetY = this.atTop ? ELEVATOR.bottomFloorY : ELEVATOR.topFloorY;
     this.moving = true;
+    this.stopped = false;
+    return true;
+  }
+
+  /** Stop the lift wherever it is (smooth deceleration). */
+  stop() {
+    if (!this.moving) return false;
+    this.moving = false;
+    this.stopped = true;
+    this.velocity = 0;
+    return true;
+  }
+
+  /** Resume toward the original destination after a stop. */
+  resume() {
+    if (this.moving || !this.stopped) return false;
+    this.stopped = false;
+    this.moving = true;
     return true;
   }
 
