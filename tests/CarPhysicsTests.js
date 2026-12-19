@@ -46,3 +46,14 @@ test('friction circle clamps combined tyre force to mu*load', () => {
 test('steering angle shrinks with speed', () => {
   assert.ok(maxSteerAtSpeed(0) > maxSteerAtSpeed(30));
 });
+
+test('visual tyres sit proud of the body shell (not buried inside it)', async () => {
+  const { WHEEL_VISUAL } = await import('../src/vehicles/DynamicCar.js');
+  const outerFace = WHEEL_VISUAL.x + WHEEL_VISUAL.tyreWidth / 2;
+  const innerFace = WHEEL_VISUAL.x - WHEEL_VISUAL.tyreWidth / 2;
+  // Whole outer half of the tyre must clear the body side.
+  assert.ok(outerFace > WHEEL_VISUAL.bodyHalfWidth + 0.2,
+    `outer tyre face ${outerFace} vs body half-width ${WHEEL_VISUAL.bodyHalfWidth}`);
+  assert.ok(innerFace < WHEEL_VISUAL.bodyHalfWidth,
+    'tyre should still overlap the wheel well, not float beside the car');
+});

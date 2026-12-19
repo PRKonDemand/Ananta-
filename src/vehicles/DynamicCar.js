@@ -23,17 +23,43 @@ const WHEEL_LOCAL = [
   { x: 0.95, z: 1.35, front: false },
 ];
 
-function createWheelVisual() {
+// The tyre must sit proud of the body shell. The physics wheel track is
+// x=±0.95 and the body half-width is 0.97, so drawing the visual wheel at
+// the physics x buried most of the tyre inside the body — only a black
+// sliver showed under the sill. The visual wheel is therefore offset
+// outward and made wider, with a bright rim face and spokes on the outer
+// side so the whole tyre reads clearly against dark asphalt.
+export const WHEEL_VISUAL = { x: 1.04, tyreWidth: 0.36, bodyHalfWidth: 0.97 };
+
+function createWheelVisual(side) {
   const group = new THREE.Group();
+  const spin = new THREE.Group();
+  group.add(spin);
   const tire = new THREE.Mesh(
-    new THREE.CylinderGeometry(CAR.wheelRadius, CAR.wheelRadius, 0.28, 24),
-    new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.95 }));
+    new THREE.CylinderGeometry(CAR.wheelRadius, CAR.wheelRadius, WHEEL_VISUAL.tyreWidth, 28),
+    new THREE.MeshStandardMaterial({ color: 0x1b1f24, roughness: 0.92 }));
   tire.rotation.z = Math.PI / 2;
   const rim = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.21, 0.21, 0.3, 5),
-    new THREE.MeshStandardMaterial({ color: 0xc8d2da, metalness: 0.85, roughness: 0.25 }));
+    new THREE.CylinderGeometry(0.22, 0.22, WHEEL_VISUAL.tyreWidth + 0.02, 20),
+    new THREE.MeshStandardMaterial({ color: 0xd7dee6, metalness: 0.85, roughness: 0.22 }));
   rim.rotation.z = Math.PI / 2;
-  group.add(tire, rim);
+  spin.add(tire, rim);
+  // Five spokes + hub on the outer face.
+  const spokeMaterial = new THREE.MeshStandardMaterial({
+    color: 0x39424c, metalness: 0.8, roughness: 0.3,
+  });
+  for (let i = 0; i < 5; i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 0.09), spokeMaterial);
+    spoke.position.x = side * (WHEEL_VISUAL.tyreWidth / 2 + 0.015);
+    spoke.rotation.x = (i / 5) * Math.PI * 2;
+    spin.add(spoke);
+  }
+  const hub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.07, 0.07, 0.05, 14), spokeMaterial);
+  hub.rotation.z = Math.PI / 2;
+  hub.position.x = side * (WHEEL_VISUAL.tyreWidth / 2 + 0.02);
+  spin.add(hub);
+  group.userData.spin = spin;
   group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return group;
 }
@@ -56,9 +82,9 @@ function createCarVisual(styleName = 'sports') {
   });
   const dark = new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.8 });
   // Low, wide sports body: main shell, nose wedge, cabin, spoiler.
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, style.bodyH, 4.3), paint);
-  body.position.y = 0.08;
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 0.9), paint);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(WHEEL_VISUAL.bodyHalfWidth * 2, style.bodyH, 4.3), paint);
+  body.position.y = 0.14;
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.34, 0.9), paint);
   nose.position.set(0, -0.02, -2.2);
   nose.rotation.x = 0.16;
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, style.cabinH, 2.0), glass);
@@ -87,9 +113,19 @@ function createCarVisual(styleName = 'sports') {
     new THREE.MeshBasicMaterial({ color: 0x9fe8ff }));
   lightBar.position.set(0, 0.2, -2.64);
   root.add(lightBar);
+  // Dark wheel-arch flares frame each tyre so it reads as a wheel well,
+  // not a black blob under the body.
+  for (const wheel of WHEEL_LOCAL) {
+    const side = Math.sign(wheel.x);
+    const arch = new THREE.Mesh(
+      new THREE.TorusGeometry(0.47, 0.065, 8, 20, Math.PI), dark);
+    arch.position.set(side * WHEEL_VISUAL.bodyHalfWidth, -0.3, wheel.z);
+    arch.rotation.y = Math.PI / 2;
+    root.add(arch);
+  }
   const wheels = WHEEL_LOCAL.map((wheel) => {
-    const visual = createWheelVisual();
-    visual.position.set(wheel.x, -0.31, wheel.z);
+    const visual = createWheelVisual(Math.sign(wheel.x));
+    visual.position.set(Math.sign(wheel.x) * WHEEL_VISUAL.x, -0.31, wheel.z);
     root.add(visual);
     return visual;
   });
@@ -289,9 +325,9 @@ export class DynamicCar {
     this.wheelSpin += (speed / CAR.wheelRadius) * dt;
     WHEEL_LOCAL.forEach((wheel, i) => {
       const visual = this.wheelVisuals[i];
-      visual.position.set(wheel.x, -0.40 + compressions[i], wheel.z);
+      visual.position.set(Math.sign(wheel.x) * WHEEL_VISUAL.x, -0.40 + compressions[i], wheel.z);
       visual.rotation.set(0, wheel.front ? this.steerAngle : 0, 0);
-      visual.children.forEach((child) => { child.rotation.x = this.wheelSpin; });
+      visual.userData.spin.rotation.x = this.wheelSpin;
     });
     this.syncVisual();
   }
