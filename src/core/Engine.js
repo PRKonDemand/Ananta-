@@ -12,6 +12,7 @@ import { VehicleManager } from '../vehicles/VehicleManager.js';
 import { Hud } from '../UI/Hud.js';
 import { installLandscapeMode } from './Orientation.js';
 import { interpolateTransform } from './Interpolation.js';
+import { SoundManager } from '../audio/SoundManager.js';
 import { WORLD } from '../config/WorldConfig.js';
 
 /** Gameplay engine: player, touch controls, follow camera and arcade vehicles. */
@@ -42,6 +43,11 @@ export class Engine {
     this.vehicles = new VehicleManager(this.scene, this.physics);
     this.playerCamera = new PlayerCamera(this.camera, this.canvas);
     this.hud = new Hud();
+    this.sound = new SoundManager();
+    this.prevJumpInput = false;
+    const unlockAudio = () => this.sound.unlock();
+    document.getElementById('start-yes')?.addEventListener('click', unlockAudio);
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
 
     this.currentState = this.#snapshot();
     this.prevState = this.currentState;
@@ -94,6 +100,7 @@ export class Engine {
     const input = this.hud.getInput();
     if (input.interactPressed) {
       this.#interact();
+      this.sound.blip(this.currentVehicle ? 760 : 520);
       this.currentState = this.#snapshot();
       this.prevState = this.currentState;
     }
@@ -152,6 +159,29 @@ export class Engine {
       this.hud.setNearbyVehicle(nearby);
       this.playerCamera.follow(
         { x: playerRender.x, y: playerRender.y + 0.82, z: playerRender.z }, delta, false);
+    }
+
+    if (input.jump && !this.prevJumpInput && !this.currentVehicle) this.sound.jump();
+    this.prevJumpInput = !!input.jump;
+    if (this.currentVehicle?.kind === 'car') {
+      const v = this.currentVehicle.body.linvel();
+      const yaw = this.currentVehicle.yaw;
+      const lateralSlip = Math.abs(v.x * Math.cos(yaw) - v.z * Math.sin(yaw)) / 8;
+      this.sound.update({
+        inVehicle: true,
+        rpm: this.currentVehicle.rpm,
+        speed: this.currentVehicle.speed,
+        throttle: input.accelerator ? 1 : Math.max(0, input.moveY || 0),
+        lateralSlip,
+      });
+    } else if (this.currentVehicle) {
+      this.sound.update({
+        inVehicle: true, rpm: 1200 + Math.abs(this.currentVehicle.speed) * 220,
+        speed: this.currentVehicle.speed,
+        throttle: input.accelerator ? 1 : 0, lateralSlip: 0,
+      });
+    } else {
+      this.sound.update({ inVehicle: false, speed: 0, lateralSlip: 0 });
     }
 
     this.world.update(elapsed);
