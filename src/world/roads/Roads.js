@@ -192,7 +192,7 @@ export function createRoadMeshes() {
     // ribbons share one height, so without offsets they z-fight at
     // junctions (found in V1 review). Markings use a stronger offset.
   });
-  const shoulderMaterial = new THREE.MeshStandardMaterial({ color: 0x9b968b, roughness: 1 });
+  const shoulderMaterial = new THREE.MeshStandardMaterial({ color: 0xd9dde1, roughness: 0.55 }); // marble pedestrian walkway
 
   ROADS.forEach((road, roadIndex) => {
     const points = sampleRoad(road, road.closed ? undefined : 10);

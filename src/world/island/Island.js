@@ -14,10 +14,10 @@ import { sampleHeightGrid, heightAt } from './TerrainHeight.js';
 
 const COLORS = {
   seabed: new THREE.Color(0x2e5f6e), // deep blue-green, blends with the sea
-  sand: new THREE.Color(0xe3d29b),
-  grass: new THREE.Color(0x5da24a),
-  dryGrass: new THREE.Color(0x86b45a),
-  rock: new THREE.Color(0x7d7a72),
+  sand: new THREE.Color(0xd8cfc0),
+  grass: new THREE.Color(0xb9bec4), // polished grey marble plaza
+  dryGrass: new THREE.Color(0xcdd2d8), // lighter marble tile
+  rock: new THREE.Color(0x8b9096),
 };
 
 function vertexColor(x, z, height, target) {
@@ -31,9 +31,9 @@ function vertexColor(x, z, height, target) {
   } else if (height < 1.05) {
     target.copy(COLORS.sand).lerp(COLORS.grass, THREE.MathUtils.clamp((height - 0.65) / 0.4, 0, 1));
   } else {
-    // Gentle large-scale variation so the plateau is not one flat colour.
-    const variation = 0.5 + 0.5 * Math.sin(x * 0.021 + 1.7) * Math.cos(z * 0.017 - 0.6);
-    target.copy(COLORS.grass).lerp(COLORS.dryGrass, variation * 0.55);
+    // Marble tile checker (8 m slabs) like a Shanghai/Shenzhen plaza.
+    const tile = (Math.floor(x / 8) + Math.floor(z / 8)) % 2 === 0;
+    target.copy(tile ? COLORS.grass : COLORS.dryGrass);
   }
   if (slope > 0.32) {
     target.lerp(COLORS.rock, THREE.MathUtils.clamp((slope - 0.32) / 0.35, 0, 1));

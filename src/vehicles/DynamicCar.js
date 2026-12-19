@@ -314,7 +314,7 @@ export class DynamicCar {
         longitudinal -= Math.sign(longitudinalSpeed || 1) * brakeForce / 4;
       }
       // Lateral grip: oppose sideways slip, limited by friction circle.
-      let lateral = -lateralSpeed * CAR.lateralStiffness * 0.02 * surface.lateralScale;
+      let lateral = -lateralSpeed * CAR.lateralStiffness * 0.09 * surface.lateralScale;
       const clamped = clampTyreForce(longitudinal, lateral, load, surface.mu);
       longitudinal = clamped.longitudinal;
       lateral = clamped.lateral;

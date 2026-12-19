@@ -19,8 +19,8 @@ export const CAR = Object.freeze({
   suspensionStiffness: 34000, // N/m per wheel
   suspensionDamping: 3400, // N·s/m per wheel
   antiRollStiffness: 9000, // N/m equivalent
-  tyreMu: 1.05,
-  lateralStiffness: 42000, // N per unit slip velocity ratio
+  tyreMu: 1.65,
+  lateralStiffness: 95000, // N per unit slip velocity ratio (planted, no slide)
   dragCoefficientArea: 0.68, // Cd * frontal area m²
   rollingResistance: 0.012,
   maxSteerAngle: 0.55, // rad at parking speed
@@ -109,6 +109,6 @@ export function maxSteerAtSpeed(speed) {
  * instead of bogging down with rear-wheel drive only.
  */
 export const SURFACES = Object.freeze({
-  road: Object.freeze({ mu: 1.05, lateralScale: 1, rollingScale: 1, frontDriveShare: 0, suspensionDampingScale: 1 }),
-  grass: Object.freeze({ mu: 0.85, lateralScale: 0.8, rollingScale: 2.2, frontDriveShare: 0.35, suspensionDampingScale: 1.35 }),
+  road: Object.freeze({ mu: 1.65, lateralScale: 1, rollingScale: 1, frontDriveShare: 0, suspensionDampingScale: 1 }),
+  grass: Object.freeze({ mu: 1.55, lateralScale: 1, rollingScale: 1.1, frontDriveShare: 0.35, suspensionDampingScale: 1.1 }), // marble pavement now
 });

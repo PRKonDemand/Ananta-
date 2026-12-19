@@ -83,9 +83,9 @@ function sampleSecondIslandGrid() {
 
 const COLORS = {
   seabed: new THREE.Color(0x2e5f6e),
-  sand: new THREE.Color(0xe3d29b),
-  grass: new THREE.Color(0x5da24a),
-  dryGrass: new THREE.Color(0x86b45a),
+  sand: new THREE.Color(0xd8cfc0),
+  grass: new THREE.Color(0xb9bec4),
+  dryGrass: new THREE.Color(0xcdd2d8),
   rock: new THREE.Color(0x7d7a72),
 };
 

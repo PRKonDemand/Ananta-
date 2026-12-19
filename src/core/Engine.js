@@ -271,7 +271,7 @@ export class Engine {
         + (this.currentState.elevatorY - this.prevState.elevatorY) * alpha;
       elevator.setRenderY(renderY);
       const cabin = { ...elevator.position, y: renderY };
-      this.player.avatar.position.set(cabin.x, cabin.y + 0.25, cabin.z);
+      this.player.avatar.position.set(cabin.x, cabin.y + 0.62, cabin.z);
       this.player.avatar.rotation.y = this.playerCamera.desiredYaw + Math.PI;
       this.hud.setActionLabel(elevator.moving
         ? `⏸ STOP · ${Math.round(elevator.floorY)} m`

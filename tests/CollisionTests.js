@@ -62,11 +62,11 @@ test('every intersection centre is solid road (no holes at junctions)', () => {
   }
 });
 
-test('road edges and shoulders: asphalt, then shoulder, then grass', () => {
+test('road edges: asphalt, then marble walkway, then marble plaza', () => {
   // Main Avenue runs along z=0 with half-width 6 m, shoulder to 7.6 m.
   assert.ok(Math.abs(ground.probe(100.3, 5.7).height - WORLD.roads.surfaceY) < 0.02);
   assert.ok(Math.abs(ground.probe(100.3, 6.9).height - WORLD.roads.shoulderY) < 0.02);
-  assert.ok(Math.abs(ground.probe(100.3, 9.3).height - WORLD.island.plateauHeight) < 0.02);
+  assert.ok(Math.abs(ground.probe(100.3, 10.5).height - WORLD.island.plateauHeight) < 0.02);
 });
 
 test('road ends are capped and ground continues past them (no void)', () => {
