@@ -172,6 +172,17 @@ export class Traffic {
           if (state !== 'green') target = Math.min(target, Math.max(0, (ahead - 9) * 0.7));
         }
       }
+      // Intersection reservation: if another car is inside the junction
+      // box ahead, wait outside it — crossing cars never overlap.
+      for (const [ix, iz] of INTERSECTIONS) {
+        const ahead = axis === 'ns' ? (iz - pos.z) * pos.dirZ : (ix - pos.x) * pos.dirX;
+        const lateral = axis === 'ns' ? Math.abs(ix - pos.x) : Math.abs(iz - pos.z);
+        if (ahead > 10 && ahead < 48 && lateral < 6) {
+          const occupied = positions.some((other, j) => j !== i
+            && Math.hypot(other.x - ix, other.z - iz) < 11);
+          if (occupied) target = Math.min(target, Math.max(0, (ahead - 14) * 0.55));
+        }
+      }
       // Gap keeping: same-lane ahead AND crossing traffic at
       // intersections — never overlap another car.
       positions.forEach((other, j) => {
@@ -189,7 +200,7 @@ export class Traffic {
           target = Math.min(target, Math.max(0, (ahead - 7) * 0.8));
         }
         // Absolute minimum separation, any direction.
-        if (dist < 6.5 && ahead > 0) target = 0;
+        if (dist < 8 && ahead > 0) target = 0;
       });
       car.speed += THREE.MathUtils.clamp(target - car.speed, -7 * dt, 3.2 * dt);
       const a = car.loop[car.segment];
