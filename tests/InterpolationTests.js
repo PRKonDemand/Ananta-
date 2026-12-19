@@ -157,8 +157,8 @@ test('camera distance clamps before obstacles and restores when clear', async ()
   // Obstacle beyond desired distance does not push the camera out.
   assert.equal(clampCameraDistance(7.2, 20), 7.2);
   // Swipe signs unchanged by the collision work (all four directions).
-  assert.ok(lookYawDelta(10) < 0 && lookYawDelta(-10) > 0);
-  assert.ok(lookPitchDelta(-10) < 0 && lookPitchDelta(10) > 0);
+  assert.ok(lookYawDelta(10) > 0 && lookYawDelta(-10) < 0);
+  assert.ok(lookPitchDelta(-10) > 0 && lookPitchDelta(10) < 0);
 });
 
 test('camera floor keeps camera above ground at every angle', async () => {

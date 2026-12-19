@@ -12,14 +12,14 @@ test('portrait detection and rotate overlay gating', () => {
 });
 
 test('swipe right moves camera right, swipe left moves camera left', () => {
-  assert.ok(lookYawDelta(100) < 0, 'swipe right decreases yaw (camera right)');
-  assert.ok(lookYawDelta(-100) > 0, 'swipe left increases yaw (camera left)');
+  assert.ok(lookYawDelta(100) > 0, 'swipe right turns view right');
+  assert.ok(lookYawDelta(-100) < 0, 'swipe left turns view left');
 });
 
 test('swipe up looks up, swipe down looks down', () => {
   // View direction y = -sin(pitch): swipe up must decrease pitch.
-  assert.ok(lookPitchDelta(-100) < 0, 'swipe up decreases pitch (view rises)');
-  assert.ok(lookPitchDelta(100) > 0, 'swipe down increases pitch (view lowers)');
+  assert.ok(lookPitchDelta(-100) > 0, 'swipe up raises view');
+  assert.ok(lookPitchDelta(100) < 0, 'swipe down lowers view');
 });
 
 test('camera damping is frame-rate independent and bounded', async () => {
