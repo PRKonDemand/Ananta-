@@ -25,7 +25,9 @@ export function createRenderer(canvas) {
 export function resizeRenderer(renderer, camera) {
   const width = window.innerWidth;
   const height = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio()));
+  // Preserve the current (possibly adapted) pixel ratio: resetting to the
+  // cap on every resize — Android URL-bar show/hide fires these often —
+  // undid adaptive quality and caused resolution flicker.
   renderer.setSize(width, height);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();

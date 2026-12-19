@@ -88,8 +88,8 @@ export function wheelLoads(longitudinalAccel, lateralAccel) {
 }
 
 /** Clamp combined tyre force to the friction circle mu*load. */
-export function clampTyreForce(longitudinal, lateral, load) {
-  const max = CAR.tyreMu * load;
+export function clampTyreForce(longitudinal, lateral, load, mu = CAR.tyreMu) {
+  const max = mu * load;
   const magnitude = Math.hypot(longitudinal, lateral);
   if (magnitude <= max || magnitude === 0) return { longitudinal, lateral };
   const scale = max / magnitude;
@@ -100,3 +100,15 @@ export function clampTyreForce(longitudinal, lateral, load) {
 export function maxSteerAtSpeed(speed) {
   return CAR.maxSteerAngle / (1 + Math.abs(speed) * 0.16);
 }
+
+/**
+ * Surface grip model. Grass is looser than asphalt (lower mu, softer
+ * lateral response, more rolling resistance) but must stay fully
+ * drivable: off-road the drivetrain also sends torque to the front
+ * wheels (AWD assist) so the car pulls itself over grass and kerbs
+ * instead of bogging down with rear-wheel drive only.
+ */
+export const SURFACES = Object.freeze({
+  road: Object.freeze({ mu: 1.05, lateralScale: 1, rollingScale: 1, frontDriveShare: 0, suspensionDampingScale: 1 }),
+  grass: Object.freeze({ mu: 0.85, lateralScale: 0.8, rollingScale: 2.2, frontDriveShare: 0.35, suspensionDampingScale: 1.35 }),
+});

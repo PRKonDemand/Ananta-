@@ -3,18 +3,77 @@ import { createScene } from './Scene.js';
 import { createCamera } from './Camera.js';
 import { createRenderer, maxPixelRatio, resizeRenderer } from './Renderer.js';
 import { GameLoop } from './GameLoop.js';
+import { AdaptiveResolution } from './AdaptiveResolution.js';
+import { Settings } from './Settings.js';
 import { WorldManager } from './WorldManager.js';
 import { PhysicsWorld } from '../physics/PhysicsWorld.js';
 import { GroundDetection } from '../physics/GroundDetection.js';
 import { PlayerCamera } from '../controls/PlayerCamera.js';
-import { PlayerController } from '../player/PlayerController.js';
+import { PlayerController, PLAYER_START } from '../player/PlayerController.js';
 import { VehicleManager } from '../vehicles/VehicleManager.js';
 import { Hud } from '../UI/Hud.js';
 import { MainMenu } from '../UI/MainMenu.js';
 import { installLandscapeMode } from './Orientation.js';
 import { interpolateTransform } from './Interpolation.js';
 import { SoundManager } from '../audio/SoundManager.js';
-import { WORLD } from '../config/WorldConfig.js';
+
+/**
+ * World focus: the point building-collider activation and the sun shadow
+ * frustum follow. While driving it must be the vehicle and while riding
+ * the lift it must be the cabin — the player physics body stays where it
+ * was when the player got in, so using it would disable colliders and
+ * shadows around the moving vehicle. Enter/exit points are adjacent
+ * (vehicle within 6.5 m, cabin door within 9 m), so switching focus on
+ * enter/exit never jumps.
+ */
+export function resolveWorldFocus({ inElevator, elevatorPosition, currentVehicle, playerPosition }) {
+  if (inElevator && elevatorPosition) return elevatorPosition;
+  if (currentVehicle) return currentVehicle.position;
+  return playerPosition;
+}
+
+
+/**
+ * Safe vehicle-exit position: try both sides of the vehicle (then wider,
+ * then rear/front), probing the walkable surface below each candidate with
+ * a downward ground raycast. The first candidate whose ground is near the
+ * vehicle's own height and not too steep wins, so exiting on the Tower
+ * Bridge deck, Green Island or an elevated road places the player on that
+ * surface instead of at fixed road height. Falls back beside the vehicle
+ * at vehicle height if no ground is found (e.g. mid-air).
+ * `probeGround(x, z, fromY)` returns { height, slopeDegrees } or null.
+ */
+export function findVehicleExitPosition(vehicle, probeGround) {
+  const p = vehicle.position;
+  const right = { x: Math.cos(vehicle.yaw), z: -Math.sin(vehicle.yaw) };
+  const forward = { x: -Math.sin(vehicle.yaw), z: -Math.cos(vehicle.yaw) };
+  const candidates = [
+    { x: p.x + right.x * 1.9, z: p.z + right.z * 1.9 },
+    { x: p.x - right.x * 1.9, z: p.z - right.z * 1.9 },
+    { x: p.x + right.x * 2.9, z: p.z + right.z * 2.9 },
+    { x: p.x - right.x * 2.9, z: p.z - right.z * 2.9 },
+    { x: p.x - forward.x * 3.4, z: p.z - forward.z * 3.4 },
+    { x: p.x + forward.x * 3.4, z: p.z + forward.z * 3.4 },
+  ];
+  for (const candidate of candidates) {
+    const ground = probeGround(candidate.x, candidate.z, p.y + 3);
+    if (!ground) continue;
+    if (ground.height < p.y - 4 || ground.height > p.y + 2) continue;
+    if ((ground.slopeDegrees ?? 0) > 45) continue;
+    return { x: candidate.x, y: ground.height + 0.92, z: candidate.z };
+  }
+  return { x: candidates[0].x, y: p.y + 0.92, z: candidates[0].z };
+}
+
+/**
+ * Respawn guard: below sea level by a clear margin (falling into the sea
+ * or through terrain) or beyond the world boundary. Beach/plateau terrain
+ * stays above y=0 and the bridge deck is ~9 m, so -2 m never triggers in
+ * normal play.
+ */
+export function needsRespawn(position) {
+  return position.y < -2 || Math.abs(position.x) > 2350 || Math.abs(position.z) > 2350;
+}
 
 /** Gameplay engine: player, touch controls, follow camera and arcade vehicles. */
 export class Engine {
@@ -43,9 +102,22 @@ export class Engine {
     this.ground = new GroundDetection(this.physics);
     this.player = new PlayerController(this.scene, this.physics);
     this.vehicles = new VehicleManager(this.scene, this.physics);
-    this.playerCamera = new PlayerCamera(this.camera, this.canvas);
+    this.playerCamera = new PlayerCamera(this.camera, this.canvas, this.physics);
+    this.adaptiveResolution = new AdaptiveResolution({
+      minRatio: 0.9,
+      maxRatio: Math.min(window.devicePixelRatio || 1, maxPixelRatio()),
+      initialRatio: this.renderer.getPixelRatio(),
+    });
     this.hud = new Hud();
     this.sound = new SoundManager();
+    this.sound.muted = !Settings.sound;
+    this.playerCamera.invertX = Settings.invertX;
+    this.playerCamera.invertY = Settings.invertY;
+    Settings.onChange(() => {
+      this.sound.muted = !Settings.sound;
+      this.playerCamera.invertX = Settings.invertX;
+      this.playerCamera.invertY = Settings.invertY;
+    });
     this.prevJumpInput = false;
     const unlockAudio = () => this.sound.unlock();
     window.addEventListener('pointerdown', unlockAudio, { once: true });
@@ -92,14 +164,9 @@ export class Engine {
     }
     if (this.currentVehicle) {
       const vehicle = this.currentVehicle;
-      const p = vehicle.position;
-      const sideX = Math.cos(vehicle.yaw) * 1.75;
-      const sideZ = -Math.sin(vehicle.yaw) * 1.75;
-      this.player.setPosition(
-        p.x + sideX,
-        WORLD.roads.surfaceY + 0.9,
-        p.z + sideZ,
-      );
+      const exit = findVehicleExitPosition(vehicle,
+        (x, z, fromY) => this.ground.probe(x, z, fromY));
+      this.player.setPosition(exit.x, exit.y, exit.z);
       this.player.setEnabled(true);
       this.playerCamera.setYaw(vehicle.yaw);
       this.currentVehicle = null;
@@ -172,6 +239,7 @@ export class Engine {
       steps++;
     }
     if (steps === 6) this.physicsAccumulator = 0; // avoid spiral of death
+    this.#checkRespawn(elapsed);
     const alpha = this.physicsAccumulator / STEP;
 
     // Interpolated render transforms for player and vehicles.
@@ -284,9 +352,22 @@ export class Engine {
       this.sound.update({ inVehicle: false, speed: 0, lateralSlip: 0 });
     }
 
-    this.world.update(elapsed, delta, this.player.position);
+    const worldFocus = resolveWorldFocus({
+      inElevator: this.inElevator,
+      elevatorPosition: this.world.elevator?.position,
+      currentVehicle: this.currentVehicle,
+      playerPosition: this.player.position,
+    });
+    this.world.update(elapsed, delta, worldFocus);
     this.renderer.render(this.scene, this.camera);
 
+    const budgetMs = this.loop.cappedTo45 ? 1000 / 45 : 1000 / 60;
+    const nextRatio = this.adaptiveResolution.sample(
+      delta * 1000, performance.now(), budgetMs);
+    if (nextRatio !== null) {
+      this.renderer.setPixelRatio(nextRatio);
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    }
     this.#fpsFrames++;
     this.#fpsTime += delta;
     if (this.#fpsTime >= 0.5) {
@@ -298,21 +379,37 @@ export class Engine {
         bodies: this.physics.bodyCount,
         colliders: this.physics.colliderCount,
       });
-      this.#adaptQuality();
     }
   }
 
-  /** Drop render resolution if FPS stays low; restore when it recovers. */
-  #adaptQuality() {
-    const cap = Math.min(window.devicePixelRatio || 1, maxPixelRatio());
-    const current = this.renderer.getPixelRatio();
-    if (this.fps > 0 && this.fps < 24 && current > 1) {
-      this.renderer.setPixelRatio(Math.max(1, current - 0.25));
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
-    } else if (this.fps >= 50 && current < cap) {
-      this.renderer.setPixelRatio(Math.min(cap, current + 0.25));
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
-    }
+
+  /**
+   * World-edge / sea recovery: if the active body (vehicle, lift cabin or
+   * player) falls below the safe threshold or leaves the world boundary,
+   * return the player to the safe spawn with all interaction state reset.
+   * A 2 s cooldown plus the safe spawn height prevent respawn loops.
+   */
+  #checkRespawn(elapsed) {
+    const active = this.inElevator
+      ? this.world.elevator?.position
+      : this.currentVehicle
+        ? this.currentVehicle.position
+        : this.player.position;
+    if (!active || !needsRespawn(active)) return;
+    if (elapsed - (this.lastRespawnAt ?? -10) < 2) return;
+    this.lastRespawnAt = elapsed;
+    this.currentVehicle = null;
+    this.inElevator = false;
+    this.elevatorArrived = false;
+    this.hud.setVehicleMode(false);
+    this.hud.setActionLabel(null);
+    this.player.setEnabled(true);
+    this.player.setPosition(PLAYER_START.x, PLAYER_START.y, PLAYER_START.z);
+    this.playerCamera.setYaw(0);
+    this.playerCamera.smoothedTarget = null;
+    this.currentState = this.#snapshot();
+    this.prevState = this.currentState;
+    this.sound.blip(660);
   }
 
   dispose() {

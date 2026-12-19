@@ -1,4 +1,25 @@
 import * as THREE from 'three';
+import { Raycaster } from '../physics/Raycast.js';
+import { CollisionLayer, interactionGroups } from '../physics/CollisionManager.js';
+import { heightAt } from '../world/island/TerrainHeight.js';
+import { isOnRoad } from '../world/roads/RoadSegments.js';
+
+/**
+ * Lowest Y the camera may occupy at (x, z): terrain height, road
+ * surface, or just below the target's own level (bridge deck, Green
+ * Island, lift) — whichever is highest — plus clearance. This is a
+ * hard clamp applied after all smoothing, so no pitch/yaw/zoom
+ * combination can ever put the camera under the ground.
+ */
+export function cameraFloorY(x, z, targetY) {
+  const terrain = heightAt(x, z);
+  const road = isOnRoad(x, z, 2.4) ? 3.06 : -Infinity;
+  return Math.max(terrain, road, targetY - 1.6) + 0.55;
+}
+
+// Camera obstruction only cares about static world geometry (terrain,
+// roads, buildings, landmarks, bridge) — never the player or vehicles.
+const WORLD_ONLY = interactionGroups(CollisionLayer.PLAYER, CollisionLayer.WORLD);
 
 /** Yaw change for a look-drag of dx pixels: swipe right moves camera right. */
 export function lookYawDelta(dx) {
@@ -25,11 +46,24 @@ function dampAngle(current, target, rate, delta) {
   return current + diff * dampFactor(rate, delta);
 }
 
+
+/**
+ * Allowed camera distance given an obstruction hit: pull in to just
+ * before the obstacle (margin), never closer than minDistance, and never
+ * beyond the desired distance when nothing blocks the view.
+ */
+export function clampCameraDistance(desiredDistance, hitDistance, margin = 0.35, minDistance = 0.7) {
+  if (hitDistance === null || hitDistance === undefined) return desiredDistance;
+  return Math.min(desiredDistance, Math.max(minDistance, hitDistance - margin));
+}
+
 /** Third-person follow camera with a dedicated right-side touch look zone. */
 export class PlayerCamera {
-  constructor(camera, canvas) {
+  constructor(camera, canvas, physics = null) {
     this.camera = camera;
     this.canvas = canvas;
+    this.raycaster = physics ? new Raycaster(physics) : null;
+    this.obstructionDistance = Infinity;
     this.yaw = 0;
     this.pitch = 0.34;
     this.desiredYaw = 0;
@@ -119,14 +153,63 @@ export class PlayerCamera {
     }
     this.target.copy(this.smoothedTarget);
 
-    const horizontal = Math.cos(this.pitch) * this.distance;
-    const height = Math.sin(this.pitch) * this.distance + 0.35;
+    // Obstruction check: raycast from the target toward the desired
+    // camera position; if world geometry blocks the view, clamp the
+    // distance to just before it. Pulling in is fast (no clipping),
+    // restoring is slow (no snapping when the obstacle clears).
+    const dirX = Math.sin(this.yaw) * Math.cos(this.pitch);
+    const dirY = Math.sin(this.pitch);
+    const dirZ = Math.cos(this.yaw) * Math.cos(this.pitch);
+    let allowedDistance = this.distance;
+    if (this.raycaster) {
+      // Spring-arm sphere cast (radius 0.55 m): catches building corners
+      // near the frustum edge that a thin centre ray would miss, so the
+      // near plane never punches into a wall.
+      const hit = this.raycaster.castSphere(
+        { x: this.target.x, y: this.target.y + 0.35, z: this.target.z },
+        { x: dirX, y: dirY, z: dirZ },
+        0.55,
+        this.distance,
+        WORLD_ONLY,
+      );
+      allowedDistance = clampCameraDistance(
+        this.distance, hit?.distance ?? null, 0.1, 0.7);
+    }
+    if (!Number.isFinite(this.obstructionDistance)) {
+      this.obstructionDistance = allowedDistance;
+    } else if (allowedDistance < this.obstructionDistance) {
+      // Obstacle appeared: pull in quickly but smoothly.
+      this.obstructionDistance += (allowedDistance - this.obstructionDistance)
+        * dampFactor(18, delta);
+      if (allowedDistance < this.obstructionDistance - 0.5) {
+        this.obstructionDistance = allowedDistance + 0.5;
+      }
+    } else {
+      // Clear again: ease back out.
+      this.obstructionDistance += (allowedDistance - this.obstructionDistance)
+        * dampFactor(3.5, delta);
+      if (Math.abs(allowedDistance - this.obstructionDistance) < 0.02) {
+        this.obstructionDistance = allowedDistance;
+      }
+    }
+    const effectiveDistance = Math.min(this.distance, this.obstructionDistance);
+    const horizontal = Math.cos(this.pitch) * effectiveDistance;
+    const height = Math.sin(this.pitch) * effectiveDistance + 0.35;
     this.tempDesired.set(
       this.target.x + Math.sin(this.yaw) * horizontal,
       this.target.y + height,
       this.target.z + Math.cos(this.yaw) * horizontal,
     );
+    // Hard ground clamp on the desired position, then again on the
+    // final smoothed position: smoothing can lag through a slope, the
+    // clamp cannot be outrun by any input angle.
+    this.tempDesired.y = Math.max(
+      this.tempDesired.y,
+      cameraFloorY(this.tempDesired.x, this.tempDesired.z, this.target.y));
     this.camera.position.lerp(this.tempDesired, dampFactor(8, delta));
+    this.camera.position.y = Math.max(
+      this.camera.position.y,
+      cameraFloorY(this.camera.position.x, this.camera.position.z, this.target.y));
     this.camera.lookAt(this.target);
   }
 }

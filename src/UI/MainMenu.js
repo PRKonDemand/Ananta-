@@ -1,3 +1,4 @@
+import { Settings } from '../core/Settings.js';
 /**
  * Elegant main menu in the style of premium anime RPG title screens:
  * serif gold lettering, thin rules, diamond ornaments, drifting light
@@ -76,27 +77,28 @@ export class MainMenu {
 
     const slider = this.root.querySelector('[data-speed]');
     const label = this.root.querySelector('[data-speed-label]');
-    slider.addEventListener('input', () => {
-      const value = Math.round(Number(slider.value) * 10) / 10;
-      label.textContent = `${value.toFixed(1)}×`;
-      engine.hud.speedMultiplier = value;
-    });
     const invertX = this.root.querySelector('[data-invert-x]');
     const invertY = this.root.querySelector('[data-invert-y]');
-    invertX.checked = localStorage.getItem('ananta-invert-x') === '1';
-    invertY.checked = localStorage.getItem('ananta-invert-y') === '1';
-    engine.playerCamera.invertX = invertX.checked;
-    engine.playerCamera.invertY = invertY.checked;
-    invertX.addEventListener('change', () => {
-      engine.playerCamera.invertX = invertX.checked;
-      localStorage.setItem('ananta-invert-x', invertX.checked ? '1' : '0');
-    });
-    invertY.addEventListener('change', () => {
-      engine.playerCamera.invertY = invertY.checked;
-      localStorage.setItem('ananta-invert-y', invertY.checked ? '1' : '0');
-    });
     const sound = this.root.querySelector('[data-sound]');
-    sound.addEventListener('change', () => { engine.sound.muted = !sound.checked; });
+    const syncFromSettings = () => {
+      slider.value = Settings.speed;
+      label.textContent = `${Settings.speed.toFixed(1)}×`;
+      invertX.checked = Settings.invertX;
+      invertY.checked = Settings.invertY;
+      sound.checked = Settings.sound;
+      engine.hud.speedMultiplier = Settings.speed;
+      engine.playerCamera.invertX = Settings.invertX;
+      engine.playerCamera.invertY = Settings.invertY;
+      engine.sound.muted = !Settings.sound;
+    };
+    syncFromSettings();
+    Settings.onChange(syncFromSettings);
+    slider.addEventListener('input', () => {
+      Settings.set({ speed: Math.round(Number(slider.value) * 10) / 10 });
+    });
+    invertX.addEventListener('change', () => Settings.set({ invertX: invertX.checked }));
+    invertY.addEventListener('change', () => Settings.set({ invertY: invertY.checked }));
+    sound.addEventListener('change', () => Settings.set({ sound: sound.checked }));
   }
 
   #play() {

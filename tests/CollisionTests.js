@@ -81,3 +81,61 @@ test('seabed collider exists under water (nothing falls through the world)', () 
   assert.ok(probe);
   assert.ok(probe.height < WORLD.water.level, `seabed ${probe.height}`);
 });
+
+test('merged road colliders: count target and full asphalt coverage', async () => {
+  const { getRoadColliderSegments } = await import('../src/world/roads/RoadColliders.js');
+  const { getRoadSegments } = await import('../src/world/roads/RoadSegments.js');
+  const runs = getRoadColliderSegments();
+  const totalColliders = runs.length * 2 + 12; // asphalt + shoulder + end caps
+  assert.ok(totalColliders >= 50 && totalColliders <= 200,
+    `road colliders ${totalColliders} within 50-200 target`);
+  // Every sampled centreline point and both asphalt edges must lie inside
+  // at least one merged run box (with the 1.2 m joint overlap).
+  const inside = (run, x, z) => {
+    const dx = x - run.mid.x; const dz = z - run.mid.z;
+    const cos = Math.cos(-run.angle); const sin = Math.sin(-run.angle);
+    const localX = dx * cos - dz * sin;
+    const localZ = dx * sin + dz * cos;
+    return Math.abs(localX) <= run.length / 2 + 0.6
+      && Math.abs(localZ) <= run.width / 2 + 0.01;
+  };
+  let checked = 0;
+  for (const segment of getRoadSegments()) {
+    for (const t of [0, 0.5, 1]) {
+      const cx = segment.a.x + (segment.b.x - segment.a.x) * t;
+      const cz = segment.a.z + (segment.b.z - segment.a.z) * t;
+      const nx = -Math.sin(segment.angle); const nz = Math.cos(segment.angle);
+      for (const side of [-1, 0, 1]) {
+        const x = cx + nx * side * (segment.width / 2 - 0.05);
+        const z = cz + nz * side * (segment.width / 2 - 0.05);
+        assert.ok(runs.some((run) => inside(run, x, z)),
+          `asphalt point (${x.toFixed(1)}, ${z.toFixed(1)}) uncovered`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 5000);
+  // Deterministic: identical runs on a second call.
+  assert.deepEqual(getRoadColliderSegments(), runs);
+});
+
+test('traffic lights are instanced and lamps still switch by phase', async () => {
+  const THREE = await import('three');
+  const { Traffic } = await import('../src/world/traffic/Traffic.js');
+  const traffic = new Traffic(new THREE.Scene());
+  // 12 instanced car parts + 5 instanced light parts, no per-lamp meshes.
+  assert.equal(traffic.group.children.length, 17);
+  assert.ok(traffic.group.children.every((child) => child.isInstancedMesh));
+  assert.equal(traffic.lampMeshes.red.count, 36);
+  const redAt = () => {
+    const color = new THREE.Color();
+    traffic.lampMeshes.red.getColorAt(0, color); // placement 0 is 'ns'
+    return color.getHex();
+  };
+  traffic.phaseTime = 1; // ns green
+  traffic.update(0.016);
+  assert.equal(redAt(), 0x222222);
+  traffic.phaseTime = 15; // ns red
+  traffic.update(0.016);
+  assert.equal(redAt(), 0xff2222);
+});

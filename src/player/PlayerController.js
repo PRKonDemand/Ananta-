@@ -4,7 +4,8 @@ import { Groups } from '../physics/CollisionManager.js';
 import { WORLD } from '../config/WorldConfig.js';
 import { getPlayerSpeed } from './MovementConfig.js';
 
-const PLAYER_START = Object.freeze({ x: -3.8, y: WORLD.roads.surfaceY + 0.9, z: -128 });
+/** Safe spawn/checkpoint: on the main road near the first car. */
+export const PLAYER_START = Object.freeze({ x: -3.8, y: WORLD.roads.surfaceY + 0.9, z: -128 });
 
 function makeAvatar() {
   const root = new THREE.Group();

@@ -108,3 +108,14 @@ test('ground probe ignores dynamic bodies and reports the road below', () => {
   const probe = new GroundDetection(physics).probe(-70, 0);
   assert.ok(Math.abs(probe.height - WORLD.roads.surfaceY) < 0.02, `probe ${probe.height}`);
 });
+
+test('grass surface is looser than road but keeps AWD assist', async () => {
+  const { SURFACES } = await import('../src/vehicles/CarPhysics.js');
+  const { surfaceAt } = await import('../src/vehicles/DynamicCar.js');
+  assert.equal(surfaceAt(0, 3.06, -128), SURFACES.road); // main street
+  assert.equal(surfaceAt(-180, 3.0, 180), SURFACES.grass); // open plateau
+  assert.equal(surfaceAt(700, 9.0, 0), SURFACES.road); // bridge deck
+  assert.ok(SURFACES.grass.mu < SURFACES.road.mu);
+  assert.ok(SURFACES.grass.frontDriveShare > 0, 'front wheels pull off-road');
+  assert.ok(SURFACES.grass.rollingScale > 1);
+});

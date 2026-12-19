@@ -1,3 +1,5 @@
+import { Settings } from '../core/Settings.js';
+
 /**
  * Mobile-first exploration HUD inspired by the two-thumb movement layout.
  * Left thumb moves/steers; right side is reserved for camera look.
@@ -9,7 +11,7 @@ export class Hud {
       accelerator: false, brake: false, interactPressed: false,
       steerLeft: false, steerRight: false,
     };
-    this.speedMultiplier = 1;
+    this.speedMultiplier = Settings.speed;
     this.joystickPointer = null;
     this.root = document.createElement('div');
     this.root.id = 'game-hud';
@@ -41,6 +43,9 @@ export class Hud {
         <input id="speed-range" data-speed type="range" min="1" max="3" step="0.1" value="1">
         <div class="settings-scale"><span>1× Default</span><span>3× Maximum</span></div>
         <p>Applies to walking, running and vehicle speed.</p>
+        <label>Sound <input type="checkbox" data-sound></label>
+        <label>Invert camera X <input type="checkbox" data-invert-x></label>
+        <label>Invert camera Y <input type="checkbox" data-invert-y></label>
         <div class="settings-help">Move: left joystick · Look: swipe right side<br>Run: tap RUN · Jump: JUMP · Vehicle: ENTER / EXIT</div>
       </div>
     `;
@@ -70,18 +75,46 @@ export class Hud {
     this.root.querySelector('[data-close]').addEventListener('click', () => { panel.hidden = true; });
     const slider = this.root.querySelector('[data-speed]');
     const label = this.root.querySelector('[data-speed-label]');
+    const soundBox = this.root.querySelector('[data-sound]');
+    const invertXBox = this.root.querySelector('[data-invert-x]');
+    const invertYBox = this.root.querySelector('[data-invert-y]');
+    const syncFromSettings = () => {
+      this.speedMultiplier = Settings.speed;
+      slider.value = Settings.speed;
+      label.textContent = `${Settings.speed.toFixed(1)}×`;
+      soundBox.checked = Settings.sound;
+      invertXBox.checked = Settings.invertX;
+      invertYBox.checked = Settings.invertY;
+    };
+    syncFromSettings();
+    Settings.onChange(syncFromSettings);
     slider.addEventListener('input', () => {
-      this.speedMultiplier = Math.round(Number(slider.value) * 10) / 10;
-      label.textContent = `${this.speedMultiplier.toFixed(1)}×`;
+      Settings.set({ speed: Math.round(Number(slider.value) * 10) / 10 });
     });
+    soundBox.addEventListener('change', () => Settings.set({ sound: soundBox.checked }));
+    invertXBox.addEventListener('change', () => Settings.set({ invertX: invertXBox.checked }));
+    invertYBox.addEventListener('change', () => Settings.set({ invertY: invertYBox.checked }));
     window.addEventListener('keydown', (event) => this.#key(event, true));
     window.addEventListener('keyup', (event) => this.#key(event, false));
-    window.addEventListener('blur', () => {
-      this.input.moveX = 0; this.input.moveY = 0;
-      this.input.sprint = false; this.input.jump = false;
-      this.input.accelerator = false; this.input.brake = false;
-      this.#resetStick();
+    // Stuck-input guard: any interruption (app switch, tab hide, blur,
+    // page hide) releases every held control so nothing stays pressed.
+    const resetInputs = () => this.resetInputs();
+    window.addEventListener('blur', resetInputs);
+    window.addEventListener('pagehide', resetInputs);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) resetInputs();
     });
+  }
+
+  /** Release every held input (blur / app switch / interrupted touch). */
+  resetInputs() {
+    this.input.moveX = 0; this.input.moveY = 0;
+    this.input.sprint = false; this.input.jump = false;
+    this.input.accelerator = false; this.input.brake = false;
+    this.input.steerLeft = false; this.input.steerRight = false;
+    this.joystickPointer = null;
+    this.runButton?.classList.remove('active');
+    this.#resetStick();
   }
 
   #key(event, down) {
@@ -136,6 +169,7 @@ export class Hud {
     };
     this.stick.addEventListener('pointerup', release);
     this.stick.addEventListener('pointercancel', release);
+    this.stick.addEventListener('lostpointercapture', release);
   }
 
   #resetStick() { this.knob.style.transform = 'translate(0px, 0px)'; }

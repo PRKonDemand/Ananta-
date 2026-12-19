@@ -96,8 +96,11 @@ test('procedural building lots are distributed and kept clear of roads', () => {
   }
 });
 
-test('camera depth precision remains suitable for road layers', () => {
+test('camera near plane avoids slicing nearby geometry, far covers sky', () => {
   const { near, far } = WORLD.camera;
-  assert.ok(far / near <= 2000);
-  assert.ok(near >= 1);
+  // Near 0.8 m: walls/terrain next to the camera are not clipped away
+  // (the old 3 m near plane sliced them). Road-layer z-fighting is
+  // handled by per-road polygon offsets, not by a distant near plane.
+  assert.ok(near >= 0.5 && near <= 1, `near=${near}`);
+  assert.ok(far >= 4900, 'far plane must cover the 4900 m sky dome');
 });

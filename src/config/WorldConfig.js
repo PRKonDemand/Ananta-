@@ -13,7 +13,7 @@ export const WORLD = Object.freeze({
     mainHalfLength: 460, secondaryHalfLength: 360, sampleSpacing: 10,
   }),
   camera: Object.freeze({
-    fov: 55, near: 3, far: 5200,
+    fov: 55, near: 0.8, far: 5200,
     startTarget: Object.freeze({ x: 0, y: 130, z: 0 }),
     startDistance: 1650, minDistance: 18, maxDistance: 1900,
   }),

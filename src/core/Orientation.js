@@ -42,8 +42,12 @@ export function installLandscapeMode(onResize) {
   // fullscreen first (plain call as fallback — the navigationUI option
   // rejects on some versions), then lock landscape-primary.
   let locking = false;
+  let wasFullscreen = false;
+  let userExitedFullscreen = false;
   const requestLandscape = async () => {
-    if (locking) return;
+    // Respect the user: once they exit fullscreen themselves, never
+    // force it back open on the next touch.
+    if (locking || userExitedFullscreen) return;
     if (window.innerWidth > window.innerHeight && document.fullscreenElement) return;
     locking = true;
     try {
@@ -63,11 +67,14 @@ export function installLandscapeMode(onResize) {
     locking = false;
   };
   requestLandscape();
-  for (const eventName of ['pointerdown', 'touchend', 'click']) {
-    window.addEventListener(eventName, requestLandscape);
-  }
+  window.addEventListener('pointerdown', requestLandscape);
   document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) requestLandscape();
+    if (document.fullscreenElement) {
+      wasFullscreen = true;
+    } else if (wasFullscreen) {
+      userExitedFullscreen = true;
+      window.removeEventListener('pointerdown', requestLandscape);
+    }
   });
 
   return { coarsePointer: true };

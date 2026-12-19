@@ -15,6 +15,18 @@ export class SoundManager {
     this.windGain = null;
     this.tyreGain = null;
     this.started = false;
+    this._muted = false;
+  }
+
+  /** Mute state, wired to the master gain so it applies immediately. */
+  get muted() { return this._muted; }
+
+  set muted(value) {
+    this._muted = Boolean(value);
+    if (this.master && this.ctx) {
+      const target = this._muted ? 0 : 0.55;
+      this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.03);
+    }
   }
 
   /** Call from a user gesture. Safe to call repeatedly. */
@@ -27,7 +39,7 @@ export class SoundManager {
     if (!AudioCtor) return;
     this.ctx = new AudioCtor();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.55;
+    this.master.gain.value = this._muted ? 0 : 0.55;
     this.master.connect(this.ctx.destination);
 
     // Engine: two detuned oscillators through a lowpass, pitch = rpm.

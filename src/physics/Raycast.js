@@ -39,6 +39,39 @@ export class Raycaster {
   }
 
   /**
+   * Sweep a sphere from origin along direction (spring-arm camera).
+   * Returns { distance, point, normal, collider } or null. Distance is
+   * how far the sphere centre can travel before touching geometry.
+   */
+  castSphere(origin, direction, radius, maxDistance, filterGroups = undefined) {
+    const length = Math.hypot(direction.x, direction.y, direction.z);
+    if (length === 0) return null;
+    const dir = { x: direction.x / length, y: direction.y / length, z: direction.z / length };
+    const hit = this.physics.world.castShape(
+      origin,
+      { x: 0, y: 0, z: 0, w: 1 },
+      dir,
+      new RAPIER.Ball(radius),
+      0,
+      maxDistance,
+      true,
+      undefined,
+      filterGroups,
+    );
+    if (!hit) return null;
+    return {
+      distance: hit.time_of_impact,
+      point: {
+        x: origin.x + dir.x * hit.time_of_impact,
+        y: origin.y + dir.y * hit.time_of_impact,
+        z: origin.z + dir.z * hit.time_of_impact,
+      },
+      normal: hit.normal1,
+      collider: hit.collider,
+    };
+  }
+
+  /**
    * Cast straight down from `height` metres above (x, z).
    *
    * Rapier heightfield raycasts can miss when the ray falls exactly on a grid
@@ -60,3 +93,7 @@ export class Raycaster {
     return null;
   }
 }
+
+// Sphere-cast helper appended to Raycaster via prototype-free export:
+// camera spring-arm sweeps a ball so corners near the frustum edge are
+// caught, not just the centre ray.

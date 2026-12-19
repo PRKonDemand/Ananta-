@@ -4,9 +4,15 @@ import { CollisionLayer, Groups, interactionGroups } from '../physics/CollisionM
 import { WORLD } from '../config/WorldConfig.js';
 import { clampSpeedMultiplier } from '../player/MovementConfig.js';
 import {
-  CAR, aeroDrag, clampTyreForce, drivetrainForce, maxSteerAtSpeed,
+  CAR, SURFACES, aeroDrag, clampTyreForce, drivetrainForce, maxSteerAtSpeed,
   rollingResistanceForce, suspensionForce,
 } from './CarPhysics.js';
+import { isOnRoad } from '../world/roads/RoadSegments.js';
+
+/** Grass vs road for a wheel contact (elevated decks count as road). */
+export function surfaceAt(x, y, z) {
+  return (y > 4.2 || isOnRoad(x, z, 2.4)) ? SURFACES.road : SURFACES.grass;
+}
 
 /**
  * Dynamic raycast car: a real Rapier rigid body held up by four
@@ -159,9 +165,9 @@ export class DynamicCar {
     // Chassis collider with low centre of mass for stable weight transfer.
     this.collider = physics.world.createCollider(
       RAPIER.ColliderDesc.cuboid(0.95, 0.42, 2.1)
-        .setTranslation(0, -0.05, 0)
+        .setTranslation(0, 0.02, 0)
         .setDensity(CAR.mass / (1.9 * 0.84 * 4.2))
-        .setFriction(0.4)
+        .setFriction(0.1)
         .setCollisionGroups(Groups.vehicle),
       this.body,
     );
@@ -243,7 +249,10 @@ export class DynamicCar {
     }
 
     // Aerodynamic drag + rolling resistance at the centre of mass.
-    const drag = aeroDrag(speed) + rollingResistanceForce(speed, CAR.mass * 9.81);
+    const centreSurface = surfaceAt(
+      body.translation().x, body.translation().y - 0.7, body.translation().z);
+    const drag = aeroDrag(speed)
+      + rollingResistanceForce(speed, CAR.mass * 9.81) * centreSurface.rollingScale;
     const dragImpulse = forward.clone().multiplyScalar(-drag * dt);
     body.applyImpulse({ x: dragImpulse.x, y: 0, z: dragImpulse.z }, true);
 
@@ -273,9 +282,12 @@ export class DynamicCar {
       compressions[i] = compression;
       const compressionVelocity = (compression - this.prevCompression[i]) / dt;
       this.prevCompression[i] = compression;
-      const load = suspensionForce(compression, compressionVelocity);
+      const contactPoint = attach.clone().addScaledVector(up, -hit.timeOfImpact);
+      const surface = surfaceAt(contactPoint.x, contactPoint.y, contactPoint.z);
+      const load = suspensionForce(
+        compression, compressionVelocity * surface.suspensionDampingScale);
       this.wheelLoad[i] = load;
-      const contact = attach.clone().addScaledVector(up, -hit.timeOfImpact);
+      const contact = contactPoint;
 
       // Suspension force along body up at the contact patch: this is
       // what creates pitch under braking and roll in corners.
@@ -294,13 +306,16 @@ export class DynamicCar {
       const lateralSpeed = pv.dot(wheelRight);
 
       let longitudinal = 0;
-      if (!wheel.front) longitudinal += driveForce / 2; // rear-wheel drive
+      // Rear-wheel drive on asphalt; off-road AWD assist sends a share
+      // of torque to the front wheels so grass/kerbs don't bog the car.
+      const frontShare = surface.frontDriveShare;
+      longitudinal += driveForce * (wheel.front ? frontShare / 2 : (1 - frontShare) / 2);
       if (brakeForce > 0) {
         longitudinal -= Math.sign(longitudinalSpeed || 1) * brakeForce / 4;
       }
       // Lateral grip: oppose sideways slip, limited by friction circle.
-      let lateral = -lateralSpeed * CAR.lateralStiffness * 0.02;
-      const clamped = clampTyreForce(longitudinal, lateral, load);
+      let lateral = -lateralSpeed * CAR.lateralStiffness * 0.02 * surface.lateralScale;
+      const clamped = clampTyreForce(longitudinal, lateral, load, surface.mu);
       longitudinal = clamped.longitudinal;
       lateral = clamped.lateral;
 

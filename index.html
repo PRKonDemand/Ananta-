@@ -2,12 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0b2235" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <title>ANANTA — Open World</title>
     <style>
+      :root { --sat:env(safe-area-inset-top,0px); --sar:env(safe-area-inset-right,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); }
       html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#cfe6f5; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
       #game-canvas { display:block; width:100%; height:100%; }
       #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#173a52; font-size:18px; letter-spacing:.08em; z-index:20; }
@@ -15,17 +16,17 @@
       #game-hud { position:fixed; inset:0; z-index:10; pointer-events:none; user-select:none; color:#fff; }
       #game-hud button, #game-hud input { pointer-events:auto; font:inherit; touch-action:none; }
       #game-hud [hidden] { display:none !important; }
-      .game-brand { position:absolute; top:14px; left:14px; padding:9px 13px; border:1px solid #ffffff35; border-radius:11px; background:#081b2dcc; backdrop-filter:blur(8px); font-size:17px; font-weight:900; letter-spacing:.16em; }
+      .game-brand { position:absolute; top:calc(14px + var(--sat)); left:calc(14px + var(--sal)); padding:9px 13px; border:1px solid #ffffff35; border-radius:11px; background:#081b2dcc; backdrop-filter:blur(8px); font-size:17px; font-weight:900; letter-spacing:.16em; }
       .game-brand span { margin-left:6px; font-size:9px; letter-spacing:.1em; opacity:.72; }
-      .game-stats { position:absolute; top:58px; left:15px; padding:5px 8px; border-radius:6px; background:#081b2d99; color:#e5eff7; font-size:10px; font-variant-numeric:tabular-nums; }
-      .move-stick { position:absolute; left:26px; bottom:26px; width:142px; height:142px; border-radius:50%; pointer-events:auto; touch-action:none; background:#071b2b55; border:2px solid #d8edff70; box-shadow:inset 0 0 0 9px #ffffff0b,0 4px 22px #00111d55; display:grid; place-items:center; }
+      .game-stats { position:absolute; top:calc(58px + var(--sat)); left:calc(15px + var(--sal)); padding:5px 8px; border-radius:6px; background:#081b2d99; color:#e5eff7; font-size:10px; font-variant-numeric:tabular-nums; }
+      .move-stick { position:absolute; left:calc(26px + var(--sal)); bottom:calc(26px + var(--sab)); width:142px; height:142px; border-radius:50%; pointer-events:auto; touch-action:none; background:#071b2b55; border:2px solid #d8edff70; box-shadow:inset 0 0 0 9px #ffffff0b,0 4px 22px #00111d55; display:grid; place-items:center; }
       .stick-ring { width:76px; height:76px; border:1px solid #d8edff35; border-radius:50%; }
       .stick-knob { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px; border-radius:50%; background:linear-gradient(145deg,#9fd8ff,#1875c5); border:2px solid #ffffffbb; box-shadow:0 3px 16px #001b35aa; }
       .stick-caption { position:absolute; bottom:9px; font-size:9px; letter-spacing:.16em; color:#e8f5ffb0; font-weight:800; }
       .hud-pill,.action-button,.settings-button { border:1px solid #ffffff88; color:#fff; background:#102b42c9; backdrop-filter:blur(8px); box-shadow:0 4px 16px #00111d55; font-weight:800; letter-spacing:.06em; }
-      .hud-pill { position:absolute; left:178px; bottom:119px; border-radius:20px; padding:10px 17px; font-size:11px; }
+      .hud-pill { position:absolute; left:calc(178px + var(--sal)); bottom:calc(119px + var(--sab)); border-radius:22px; padding:12px 20px; min-height:44px; font-size:11px; }
       .hud-pill.active { background:#1476c9ed; border-color:#a7ddff; }
-      .right-controls { position:absolute; right:22px; bottom:24px; width:174px; height:190px; pointer-events:none; }
+      .right-controls { position:absolute; right:calc(22px + var(--sar)); bottom:calc(24px + var(--sab)); width:174px; height:190px; pointer-events:none; }
       .action-button { position:absolute; display:flex; align-items:center; justify-content:center; border-radius:50%; width:66px; height:66px; font-size:11px; pointer-events:auto; }
       [data-jump] { right:0; bottom:0; width:76px; height:76px; background:#1675bdc9; }
       .interact-button { right:88px; bottom:18px; width:66px; height:66px; background:#1d765fc9; }
@@ -34,21 +35,30 @@
       .gas-button { right:0; bottom:0; width:78px; height:78px; background:#1675bdde; }
       .brake-button { right:88px; bottom:10px; width:66px; height:66px; background:#a84740dd; }
       .exit-button { right:90px; bottom:96px; width:56px; height:56px; background:#344a5ddd; }
-      .steer-controls { display:none; position:absolute; left:22px; bottom:24px; gap:16px; pointer-events:none; }
+      .steer-controls { display:none; position:absolute; left:calc(22px + var(--sal)); bottom:calc(24px + var(--sab)); gap:16px; pointer-events:none; }
       .steer-controls.visible { display:flex; }
       .steer-controls .action-button { position:static; width:78px; height:78px; font-size:30px; background:#102b42d9; }
       .steer-controls .action-button:active { background:#1675bd; }
-      .settings-button { position:absolute; top:14px; right:14px; width:42px; height:42px; border-radius:50%; font-size:20px; }
-      .settings-panel { position:absolute; top:64px; right:14px; width:min(290px,calc(100vw - 28px)); padding:15px; border:1px solid #ffffff55; border-radius:13px; background:#081b2df2; backdrop-filter:blur(12px); box-shadow:0 12px 36px #00111d80; pointer-events:auto; }
+      .settings-button { position:absolute; top:calc(14px + var(--sat)); right:calc(14px + var(--sar)); width:44px; height:44px; border-radius:50%; font-size:20px; }
+      .settings-panel { position:absolute; top:calc(66px + var(--sat)); right:calc(14px + var(--sar)); width:min(290px,calc(100vw - 28px)); padding:15px; border:1px solid #ffffff55; border-radius:13px; background:#081b2df2; backdrop-filter:blur(12px); box-shadow:0 12px 36px #00111d80; pointer-events:auto; }
       .settings-heading { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:900; letter-spacing:.12em; margin-bottom:18px; }
-      .settings-heading button { border:0; background:none; color:#fff; font-size:24px; }
-      .settings-panel label { display:flex; justify-content:space-between; gap:12px; font-size:13px; }
+      .settings-heading button { border:0; background:none; color:#fff; font-size:24px; min-width:44px; min-height:44px; }
+      .settings-panel label { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:13px; min-height:44px; }
       .settings-panel label strong { color:#83ceff; }
-      .settings-panel input { width:100%; margin:16px 0 5px; accent-color:#2995e5; }
+      .settings-panel input[type=range] { width:100%; height:44px; margin:4px 0; accent-color:#2995e5; }
+      .settings-panel input[type=checkbox] { width:24px; height:24px; accent-color:#2995e5; }
       .settings-scale { display:flex; justify-content:space-between; color:#b7c8d5; font-size:10px; }
       .settings-panel p,.settings-help { color:#c5d4df; font-size:11px; line-height:1.5; }
       .settings-help { border-top:1px solid #ffffff24; padding-top:10px; }
-      #rotate-overlay { display:none; position:fixed; inset:0; z-index:30; background:#0b2235f2; color:#fff; align-items:center; justify-content:center; flex-direction:column; gap:14px; text-align:center; padding:28px; }
+      #intro-overlay { position:fixed; inset:0; z-index:45; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:28px; background:radial-gradient(ellipse at center,rgba(10,24,40,.55),rgba(4,12,22,.92)); color:#f3e9d2; font-family:Georgia,"Times New Roman",serif; transition:opacity .8s ease; }
+      #intro-overlay.done { opacity:0; pointer-events:none; }
+      #intro-overlay h1 { margin:0; font-size:clamp(40px,9vw,76px); font-weight:500; letter-spacing:.42em; text-indent:.42em; color:#f7ecd2; text-shadow:0 2px 26px rgba(0,0,0,.55); }
+      #intro-overlay p { margin:0; font-size:clamp(11px,2vw,15px); letter-spacing:.5em; text-indent:.5em; color:#e2d3ac; }
+      #intro-overlay small { font-size:12px; letter-spacing:.24em; color:#d8c9a3cc; }
+      .intro-bar { width:min(320px,70vw); height:2px; background:#c9a86a33; overflow:hidden; }
+      .intro-bar i { display:block; height:100%; width:0; background:#e8cf9a; animation:intro-load 5s linear forwards; }
+      @keyframes intro-load { from { width:0; } to { width:100%; } }
+      #rotate-overlay { display:none; position:fixed; inset:0; z-index:60; background:#0b2235f2; color:#fff; align-items:center; justify-content:center; flex-direction:column; gap:14px; text-align:center; padding:28px; }
       #rotate-overlay .rotate-icon { font-size:54px; line-height:1; animation:rotate-hint 1.6s ease-in-out infinite; }
       #rotate-overlay h1 { margin:0; font-size:22px; letter-spacing:.06em; }
       #rotate-overlay p { margin:0; color:#c5d4df; font-size:14px; line-height:1.5; }
@@ -58,7 +68,7 @@
       .menu-vignette { position:absolute; inset:0; background:linear-gradient(180deg,rgba(6,18,32,.55),rgba(6,18,32,.08) 38%,rgba(6,18,32,.12) 62%,rgba(4,12,22,.78)); }
       .menu-particles i { position:absolute; bottom:-2vh; border-radius:50%; background:radial-gradient(circle,#ffe9b8,rgba(255,233,184,0)); opacity:0; animation:menu-float linear infinite; }
       @keyframes menu-float { 0% { transform:translateY(0); opacity:0; } 12% { opacity:.9; } 85% { opacity:.5; } 100% { transform:translateY(-105vh) translateX(4vw); opacity:0; } }
-      .menu-content { position:relative; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; }
+      .menu-content { position:relative; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:calc(24px + var(--sat)) calc(24px + var(--sar)) calc(24px + var(--sab)) calc(24px + var(--sal)); box-sizing:border-box; }
       .menu-rule { display:flex; align-items:center; gap:12px; width:min(420px,72vw); }
       .menu-rule::before,.menu-rule::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,#c9a86a); }
       .menu-rule::after { background:linear-gradient(90deg,#c9a86a,transparent); }
@@ -78,8 +88,8 @@
       .menu-settings { position:absolute; inset:0; margin:auto; width:min(430px,92vw); height:fit-content; max-height:92vh; overflow:auto; padding:30px 34px; background:linear-gradient(180deg,rgba(14,26,42,.94),rgba(8,16,28,.96)); border:1px solid #c9a86a88; box-shadow:0 24px 70px rgba(0,0,0,.6); text-align:center; }
       .menu-settings h2 { margin:0; font-weight:500; letter-spacing:.42em; text-indent:.42em; font-size:24px; color:#f7ecd2; }
       .menu-settings label { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:13px 2px; border-bottom:1px solid #c9a86a2e; font-size:15px; letter-spacing:.08em; }
-      .menu-settings input[type=range] { width:150px; accent-color:#c9a86a; }
-      .menu-settings input[type=checkbox] { width:20px; height:20px; accent-color:#c9a86a; }
+      .menu-settings input[type=range] { width:150px; height:44px; accent-color:#c9a86a; }
+      .menu-settings input[type=checkbox] { width:24px; height:24px; accent-color:#c9a86a; }
       .menu-settings strong { color:#e8cf9a; }
       .menu-help { padding:16px 0 4px; font-size:12.5px; line-height:1.9; letter-spacing:.06em; color:#d8c9a3bb; }
       .menu-back { margin:18px auto 0; width:min(240px,70vw); }
@@ -111,6 +121,7 @@
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
+    <div id="intro-overlay">
       <h1>ANANTA</h1>
       <p>PHYSICS-FIRST OPEN WORLD</p>
       <div class="intro-bar"><i></i></div>

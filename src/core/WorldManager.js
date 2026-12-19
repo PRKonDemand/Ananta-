@@ -43,7 +43,7 @@ export class WorldManager {
     this.colliders.push(...createTowerBridgeColliders(this.physics));
     this.elevator = new ShanghaiElevator(this.scene, this.physics);
     createSignBoards(this.scene, this.physics);
-    this.traffic = new Traffic(this.scene);
+    this.traffic = new Traffic(this.scene, this.physics);
     createAirport(this.scene, this.physics);
     this.water = new Water();
     this.scene.add(this.water.mesh);

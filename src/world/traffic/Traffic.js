@@ -1,11 +1,17 @@
 import * as THREE from 'three';
+import { RAPIER } from '../../physics/PhysicsWorld.js';
+import { Groups } from '../../physics/CollisionManager.js';
 
 /**
  * City traffic: traffic lights at the main intersections (NS/EW phases
  * with yellow) and AI cars driving road loops, stopping at red lights
  * and keeping distance from the car ahead. Cars are simple modern
- * low-poly models with headlights/taillights; they are visual traffic
- * (no physics bodies) so they cost almost nothing on Android.
+ * low-poly models with headlights/taillights. Each car carries a
+ * kinematic-position-based physics body with one cuboid collider, and
+ * each light pole a static cylinder collider, so the player and player
+ * vehicles can no longer pass through traffic — while costing no
+ * dynamic simulation. Traffic-light parts are instanced (5 draw calls
+ * instead of ~180 meshes).
  */
 const INTERSECTIONS = [
   [0, 0], [260, 0], [-260, 0], [0, 260], [0, -260],
@@ -38,11 +44,11 @@ const TRAFFIC_PARTS = [
 ];
 
 export class Traffic {
-  constructor(scene) {
+  constructor(scene, physics = null) {
+    this.physics = physics;
     this.group = new THREE.Group();
     this.group.name = 'Traffic';
     this.phaseTime = 0;
-    this.lights = [];
     this.#buildLights();
     this.cars = [];
     let colorIndex = 0;
@@ -88,6 +94,17 @@ export class Traffic {
     this.tempEuler = new THREE.Euler();
     this.tempPos = new THREE.Vector3();
     this.tempScale = new THREE.Vector3(1, 1, 1);
+    if (this.physics) {
+      for (const car of this.cars) {
+        const body = this.physics.world.createRigidBody(
+          RAPIER.RigidBodyDesc.kinematicPositionBased());
+        const collider = RAPIER.ColliderDesc.cuboid(0.95, 0.65, 2.1)
+          .setTranslation(0, 0.75, 0)
+          .setCollisionGroups(Groups.world);
+        this.physics.world.createCollider(collider, body);
+        car.body = body;
+      }
+    }
     scene.add(this.group);
     this.#syncCars();
   }
@@ -109,27 +126,60 @@ export class Traffic {
   #buildLights() {
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x374151, metalness: 0.6, roughness: 0.4 });
     const boxMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
+    const placements = [];
     for (const [ix, iz] of INTERSECTIONS) {
       for (const [dx, dz, axis] of [[8, 8, 'ns'], [-8, -8, 'ns'], [8, -8, 'ew'], [-8, 8, 'ew']]) {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.4, 8), poleMat);
-        pole.position.set(ix + dx, 3.06 + 2.7, iz + dz);
-        this.group.add(pole);
-        const housing = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.5, 0.55), boxMat);
-        housing.position.set(ix + dx, 3.06 + 5.6, iz + dz);
-        this.group.add(housing);
-        const lamps = {};
-        [['red', 0xff2222, 0.48], ['yellow', 0xffbb00, 0], ['green', 0x22dd55, -0.48]]
-          .forEach(([name, color, dy]) => {
-            const lamp = new THREE.Mesh(
-              new THREE.SphereGeometry(0.19, 10, 8),
-              new THREE.MeshBasicMaterial({ color: 0x222222 }));
-            lamp.position.set(ix + dx, 3.06 + 5.6 + dy, iz + dz);
-            lamp.userData.onColor = color;
-            this.group.add(lamp);
-            lamps[name] = lamp;
-          });
-        this.lights.push({ axis, lamps });
+        placements.push({ x: ix + dx, z: iz + dz, axis });
       }
+    }
+    this.lightPlacements = placements;
+    const matrix = new THREE.Matrix4();
+    const makeInstanced = (geometry, material, y) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, placements.length);
+      placements.forEach((place, i) => {
+        matrix.makeTranslation(place.x, y, place.z);
+        mesh.setMatrixAt(i, matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      this.group.add(mesh);
+      return mesh;
+    };
+    makeInstanced(new THREE.CylinderGeometry(0.12, 0.12, 5.4, 8), poleMat, 3.06 + 2.7);
+    makeInstanced(new THREE.BoxGeometry(0.55, 1.5, 0.55), boxMat, 3.06 + 5.6);
+    // One instanced mesh per lamp colour; instance colour toggles on/off.
+    this.lampMeshes = {};
+    for (const [name, color, dy] of [['red', 0xff2222, 0.48], ['yellow', 0xffbb00, 0], ['green', 0x22dd55, -0.48]]) {
+      const mesh = makeInstanced(
+        new THREE.SphereGeometry(0.19, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }),
+        3.06 + 5.6 + dy);
+      mesh.userData.onColor = color;
+      this.lampMeshes[name] = mesh;
+    }
+    this.#syncLamps(true);
+    // Static pole colliders: solid to player/vehicles, zero sim cost.
+    if (this.physics) {
+      for (const place of placements) {
+        const desc = RAPIER.ColliderDesc.cylinder(2.7, 0.16)
+          .setTranslation(place.x, 3.06 + 2.7, place.z)
+          .setCollisionGroups(Groups.world);
+        this.physics.world.createCollider(desc);
+      }
+    }
+  }
+
+  #syncLamps(force = false) {
+    const states = { ns: this.lightState('ns'), ew: this.lightState('ew') };
+    const key = `${states.ns}/${states.ew}`;
+    if (!force && key === this.lastLampKey) return;
+    this.lastLampKey = key;
+    const color = new THREE.Color();
+    for (const [name, mesh] of Object.entries(this.lampMeshes)) {
+      this.lightPlacements.forEach((place, i) => {
+        const on = states[place.axis] === name;
+        mesh.setColorAt(i, color.setHex(on ? mesh.userData.onColor : 0x222222));
+      });
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 
@@ -149,13 +199,7 @@ export class Traffic {
   update(delta) {
     const dt = Math.min(delta, 0.05);
     this.phaseTime += dt;
-    // Light lamps.
-    for (const { axis, lamps } of this.lights) {
-      const state = this.lightState(axis);
-      for (const [name, lamp] of Object.entries(lamps)) {
-        lamp.material.color.setHex(name === state ? lamp.userData.onColor : 0x222222);
-      }
-    }
+    this.#syncLamps();
     // AI cars: cruise, stop at red/yellow, keep gap to car ahead.
     const positions = this.cars.map((car) => this.#carPosition(car));
     this.cars.forEach((car, i) => {
@@ -220,6 +264,12 @@ export class Traffic {
       const yaw = Math.atan2(-pos.dirX, -pos.dirZ);
       car.visual.position.set(pos.x, 3.06, pos.z);
       car.visual.rotation.y = yaw;
+      if (car.body) {
+        car.body.setNextKinematicTranslation({ x: pos.x, y: 3.06, z: pos.z });
+        car.body.setNextKinematicRotation({
+          x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2),
+        });
+      }
       const cos = Math.cos(yaw);
       const sin = Math.sin(yaw);
       TRAFFIC_PARTS.forEach(([, , local, rotZ], partIndex) => {

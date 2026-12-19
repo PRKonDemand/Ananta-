@@ -41,58 +41,75 @@ function vertexColor(x, z, height, target) {
   return target;
 }
 
+const CHUNKS_PER_SIDE = 4;
+
+/**
+ * Terrain as a 4x4 grid of chunk meshes sharing the exact same height
+ * samples and cell diagonal as the Rapier heightfield collider. Chunking
+ * lets frustum culling skip off-screen terrain (previously one 2000 m
+ * mesh, ~205k triangles, was always drawn in full). Normals come from
+ * the analytic height function, not per-chunk geometry, so chunk borders
+ * shade seamlessly with no visible seams.
+ */
 export function createIslandMesh() {
   const { size, segments } = WORLD.island;
   const heights = sampleHeightGrid();
   const vertsPerSide = segments + 1;
-
-  const positions = new Float32Array(vertsPerSide * vertsPerSide * 3);
-  const colors = new Float32Array(vertsPerSide * vertsPerSide * 3);
-  const color = new THREE.Color();
-
-  for (let ix = 0; ix <= segments; ix++) {
-    const x = -size / 2 + (ix / segments) * size;
-    for (let iz = 0; iz <= segments; iz++) {
-      const z = -size / 2 + (iz / segments) * size;
-      const i = ix * vertsPerSide + iz;
-      const height = heights[i];
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = height;
-      positions[i * 3 + 2] = z;
-      vertexColor(x, z, height, color);
-      colors[i * 3] = color.r;
-      colors[i * 3 + 1] = color.g;
-      colors[i * 3 + 2] = color.b;
-    }
-  }
-
-  // Same diagonal as Rapier's heightfield: (ix, iz+1) -> (ix+1, iz).
-  const indices = new Uint32Array(segments * segments * 6);
-  let k = 0;
-  for (let ix = 0; ix < segments; ix++) {
-    for (let iz = 0; iz < segments; iz++) {
-      const a = ix * vertsPerSide + iz;
-      const b = (ix + 1) * vertsPerSide + iz;
-      const c = ix * vertsPerSide + (iz + 1);
-      const d = (ix + 1) * vertsPerSide + (iz + 1);
-      indices[k++] = a;
-      indices[k++] = c;
-      indices[k++] = b;
-      indices[k++] = c;
-      indices[k++] = d;
-      indices[k++] = b;
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-  geometry.computeVertexNormals();
-
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = 'IslandTerrain';
-  mesh.receiveShadow = true;
-  return mesh;
+  const group = new THREE.Group();
+  group.name = 'IslandTerrain';
+  const color = new THREE.Color();
+  const chunkSegments = segments / CHUNKS_PER_SIDE;
+
+  for (let cx = 0; cx < CHUNKS_PER_SIDE; cx++) {
+    for (let cz = 0; cz < CHUNKS_PER_SIDE; cz++) {
+      const verts = chunkSegments + 1;
+      const positions = new Float32Array(verts * verts * 3);
+      const colors = new Float32Array(verts * verts * 3);
+      const normals = new Float32Array(verts * verts * 3);
+      for (let ix = 0; ix < verts; ix++) {
+        const gx = cx * chunkSegments + ix;
+        const x = -size / 2 + (gx / segments) * size;
+        for (let iz = 0; iz < verts; iz++) {
+          const gz = cz * chunkSegments + iz;
+          const z = -size / 2 + (gz / segments) * size;
+          const height = heights[gx * vertsPerSide + gz];
+          const i = ix * verts + iz;
+          positions.set([x, height, z], i * 3);
+          vertexColor(x, z, height, color);
+          colors.set([color.r, color.g, color.b], i * 3);
+          const e = 2;
+          const dhx = (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e);
+          const dhz = (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
+          const inv = 1 / Math.hypot(dhx, 1, dhz);
+          normals.set([-dhx * inv, inv, -dhz * inv], i * 3);
+        }
+      }
+      // Same diagonal as Rapier's heightfield: (ix, iz+1) -> (ix+1, iz).
+      const indices = new Uint32Array(chunkSegments * chunkSegments * 6);
+      let k = 0;
+      for (let ix = 0; ix < chunkSegments; ix++) {
+        for (let iz = 0; iz < chunkSegments; iz++) {
+          const a = ix * verts + iz;
+          const b = (ix + 1) * verts + iz;
+          const c = ix * verts + (iz + 1);
+          const d = (ix + 1) * verts + (iz + 1);
+          indices.set([a, c, b, c, d, b], k);
+          k += 6;
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+      geometry.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.name = `IslandTerrainChunk-${cx}-${cz}`;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = true;
+      group.add(mesh);
+    }
+  }
+  return group;
 }
