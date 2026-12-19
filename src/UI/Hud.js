@@ -18,6 +18,7 @@ export class Hud {
     this.root.innerHTML = `
       <div class="game-brand">ANANTA <span>OPEN WORLD</span></div>
       <div class="game-stats" data-stats>Loading world…</div>
+      <canvas class="minimap" data-minimap width="132" height="132"></canvas>
       <div class="move-stick" data-stick aria-label="Movement joystick">
         <div class="stick-ring"></div><div class="stick-knob" data-knob></div>
         <span class="stick-caption">MOVE</span>
@@ -51,6 +52,7 @@ export class Hud {
     `;
     document.body.appendChild(this.root);
     this.stats = this.root.querySelector('[data-stats]');
+    this.minimap = this.root.querySelector('[data-minimap]');
     this.knob = this.root.querySelector('[data-knob]');
     this.stick = this.root.querySelector('[data-stick]');
     this.actionButton = this.root.querySelector('[data-action]');

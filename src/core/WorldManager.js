@@ -14,6 +14,8 @@ import { ShanghaiElevator } from '../world/landmarks/shanghai/ShanghaiElevator.j
 import { createSignBoards } from '../world/signs/SignBoards.js';
 import { Traffic } from '../world/traffic/Traffic.js';
 import { createAirport } from '../world/second-island/Airport.js';
+import { Pedestrians } from '../world/people/Pedestrians.js';
+import { DayNight } from '../world/environment/DayNight.js';
 
 /** Builds the expanded city with walkable terrain and solid building footprints. */
 export class WorldManager {
@@ -47,6 +49,8 @@ export class WorldManager {
     createAirport(this.scene, this.physics);
     this.water = new Water();
     this.scene.add(this.water.mesh);
+    this.pedestrians = new Pedestrians(this.scene);
+    this.dayNight = new DayNight(this.scene, this.lighting);
     this.physics.stepFixed(1);
     return this;
   }
@@ -65,5 +69,7 @@ export class WorldManager {
       }
     }
     this.landmarks?.update(elapsedSeconds);
+    this.pedestrians?.update(delta, focus);
+    this.nightFactor = this.dayNight?.update(delta) ?? 0;
   }
 }

@@ -41,30 +41,42 @@ function makeAvatar() {
     eye.position.set(dx, 0.62, -0.185);
     root.add(eye);
   }
-  // Legs + white sneakers with accent sole.
+  // Legs on hip pivots + sneakers, so walking swings like a human.
+  const limbs = {};
   const legGeometry = new THREE.CapsuleGeometry(0.105, 0.34, 3, 8);
-  for (const x of [-0.14, 0.14]) {
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.14, -0.22, 0);
     const leg = new THREE.Mesh(legGeometry, trousers);
-    leg.position.set(x, -0.48, 0);
-    root.add(leg);
+    leg.position.y = -0.26;
+    pivot.add(leg);
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.1, 0.32), shoes);
-    shoe.position.set(x, -0.78, -0.05);
-    root.add(shoe);
+    shoe.position.set(0, -0.56, -0.05);
+    pivot.add(shoe);
     const sole = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.34), accent);
-    sole.position.set(x, -0.845, -0.05);
-    root.add(sole);
+    sole.position.set(0, -0.625, -0.05);
+    pivot.add(sole);
+    root.add(pivot);
+    limbs[side < 0 ? 'legL' : 'legR'] = pivot;
   }
-  // Arms with skin hands.
+  // Arms on shoulder pivots with skin hands.
   const armGeometry = new THREE.CapsuleGeometry(0.075, 0.38, 3, 8);
   for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.34, 0.28, 0);
+    pivot.rotation.z = side * -0.1;
     const arm = new THREE.Mesh(armGeometry, jacket);
-    arm.position.set(side * 0.34, 0.02, 0);
-    arm.rotation.z = side * -0.12;
-    root.add(arm);
+    arm.position.y = -0.26;
+    pivot.add(arm);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), skin);
-    hand.position.set(side * 0.39, -0.3, 0);
-    root.add(hand);
+    hand.position.set(side * 0.03, -0.56, 0);
+    pivot.add(hand);
+    root.add(pivot);
+    limbs[side < 0 ? 'armL' : 'armR'] = pivot;
   }
+  root.userData.limbs = limbs;
+  root.userData.torso = torso;
+  root.userData.head = head;
   root.traverse((object) => {
     if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
   });
@@ -138,18 +150,39 @@ export class PlayerController {
       z: p.z + corrected.z,
     });
     if (this.controller.computedGrounded() && this.verticalVelocity < 0) this.verticalVelocity = -1.2;
+    this.#animateWalk(moving ? speed * magnitude : 0, dt);
     this.syncVisual();
+  }
+
+  /** Natural human gait: leg swing, opposite arm swing, hip bob, lean. */
+  #animateWalk(speed, dt) {
+    const limbs = this.avatar.userData.limbs;
+    if (!limbs) return;
+    this.walkPhase = (this.walkPhase || 0) + dt * (2.2 + speed * 1.55);
+    const amount = Math.min(1, speed / 3.2);
+    this.walkAmount = ((this.walkAmount || 0) + (amount - (this.walkAmount || 0)) * Math.min(1, dt * 8));
+    const a = this.walkAmount;
+    const swing = Math.sin(this.walkPhase) * 0.62 * a;
+    limbs.legL.rotation.x = swing;
+    limbs.legR.rotation.x = -swing;
+    limbs.armL.rotation.x = -swing * 0.8;
+    limbs.armR.rotation.x = swing * 0.8;
+    this.bobY = Math.abs(Math.cos(this.walkPhase)) * 0.05 * a;
+    this.avatar.rotation.x = 0.06 * a;
+    if (this.avatar.userData.torso) {
+      this.avatar.userData.torso.rotation.y = Math.sin(this.walkPhase) * 0.07 * a;
+    }
   }
 
   syncVisual() {
     const p = this.body.translation();
-    this.avatar.position.set(p.x, p.y, p.z);
+    this.avatar.position.set(p.x, p.y + (this.bobY || 0), p.z);
     this.avatar.rotation.y = this.yaw;
   }
 
   /** Place the avatar at an interpolated render transform. */
   setVisualTransform({ x, y, z, yaw }) {
-    this.avatar.position.set(x, y, z);
+    this.avatar.position.set(x, y + (this.bobY || 0), z);
     this.avatar.rotation.y = yaw;
   }
 

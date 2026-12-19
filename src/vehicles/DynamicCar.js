@@ -174,6 +174,10 @@ export class DynamicCar {
     const { root, wheels } = createCarVisual(styleName);
     this.visual = root;
     this.visual.name = 'PlayerCar';
+    this.headlight = new THREE.SpotLight(0xfff2cc, 0, 55, 0.42, 0.55, 1.2);
+    this.headlight.position.set(0, 0.35, -2.4);
+    this.headlight.target.position.set(0, -0.4, -26);
+    this.visual.add(this.headlight, this.headlight.target);
     this.wheelVisuals = wheels;
     this.scene.add(this.visual);
     this.syncVisual();
