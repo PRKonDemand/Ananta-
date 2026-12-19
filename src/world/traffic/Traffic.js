@@ -25,10 +25,14 @@ const TRAFFIC_PARTS = [
   // [geometry, materialKey, localPos, localRotZ]
   [() => new THREE.BoxGeometry(1.9, 0.55, 4.2), 'paint', [0, 0.55, 0], 0],
   [() => new THREE.BoxGeometry(1.6, 0.55, 2.0), 'glass', [0, 1.05, 0.1], 0],
-  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12), 'wheel', [-0.85, 0.36, -1.35], Math.PI / 2],
-  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12), 'wheel', [0.85, 0.36, -1.35], Math.PI / 2],
-  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12), 'wheel', [-0.85, 0.36, 1.35], Math.PI / 2],
-  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12), 'wheel', [0.85, 0.36, 1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.34, 16), 'wheel', [-0.98, 0.36, -1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.34, 16), 'wheel', [0.98, 0.36, -1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.34, 16), 'wheel', [-0.98, 0.36, 1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.34, 16), 'wheel', [0.98, 0.36, 1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.2, 0.2, 0.36, 12), 'rim', [-0.98, 0.36, -1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.2, 0.2, 0.36, 12), 'rim', [0.98, 0.36, -1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.2, 0.2, 0.36, 12), 'rim', [-0.98, 0.36, 1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.2, 0.2, 0.36, 12), 'rim', [0.98, 0.36, 1.35], Math.PI / 2],
   [() => new THREE.BoxGeometry(1.5, 0.14, 0.06), 'head', [0, 0.62, -2.12], 0],
   [() => new THREE.BoxGeometry(1.5, 0.12, 0.06), 'tail', [0, 0.66, 2.12], 0],
 ];
@@ -60,7 +64,8 @@ export class Traffic {
     const materials = {
       paint: new THREE.MeshStandardMaterial({ metalness: 0.55, roughness: 0.3 }),
       glass: new THREE.MeshStandardMaterial({ color: 0x10161d, metalness: 0.4, roughness: 0.15 }),
-      wheel: new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.95 }),
+      wheel: new THREE.MeshStandardMaterial({ color: 0x1b1f24, roughness: 0.92 }),
+      rim: new THREE.MeshStandardMaterial({ color: 0xd7dee6, metalness: 0.85, roughness: 0.25 }),
       head: new THREE.MeshBasicMaterial({ color: 0xfff3c4 }),
       tail: new THREE.MeshBasicMaterial({ color: 0xff2a2a }),
     };
