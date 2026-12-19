@@ -7,6 +7,7 @@ export class Hud {
     this.input = {
       moveX: 0, moveY: 0, sprint: false, jump: false,
       accelerator: false, brake: false, interactPressed: false,
+      steerLeft: false, steerRight: false,
     };
     this.speedMultiplier = 1;
     this.joystickPointer = null;
@@ -20,6 +21,10 @@ export class Hud {
         <span class="stick-caption">MOVE</span>
       </div>
       <button class="hud-pill run-button" data-run>RUN</button>
+      <div class="steer-controls" data-steer-controls>
+        <button class="action-button steer-left" data-steer-left>◀</button>
+        <button class="action-button steer-right" data-steer-right>▶</button>
+      </div>
       <div class="right-controls">
         <button class="action-button" data-jump>JUMP</button>
         <button class="action-button interact-button" data-action>ENTER</button>
@@ -51,6 +56,9 @@ export class Hud {
     this.#bindHold(this.jumpButton, 'jump');
     this.#bindHold(this.root.querySelector('[data-gas]'), 'accelerator');
     this.#bindHold(this.root.querySelector('[data-brake]'), 'brake');
+    this.#bindHold(this.root.querySelector('[data-steer-left]'), 'steerLeft');
+    this.#bindHold(this.root.querySelector('[data-steer-right]'), 'steerRight');
+    this.steerControls = this.root.querySelector('[data-steer-controls]');
     this.runButton.addEventListener('click', () => {
       this.input.sprint = !this.input.sprint;
       this.runButton.classList.toggle('active', this.input.sprint);
@@ -134,6 +142,10 @@ export class Hud {
 
   getInput() {
     const value = { ...this.input };
+    // Arrow steering buttons override joystick X while driving.
+    if (value.steerLeft || value.steerRight) {
+      value.moveX = (value.steerRight ? 1 : 0) - (value.steerLeft ? 1 : 0);
+    }
     this.input.interactPressed = false;
     return value;
   }
@@ -154,6 +166,8 @@ export class Hud {
     this.vehicleMode = !!vehicle;
     this.actionButton.hidden = true;
     this.vehicleControls.classList.toggle('visible', this.vehicleMode);
+    this.steerControls?.classList.toggle('visible', this.vehicleMode);
+    this.stick.style.display = this.vehicleMode ? 'none' : '';
     this.jumpButton.hidden = this.vehicleMode;
     this.runButton.hidden = this.vehicleMode;
     if (!this.vehicleMode) {

@@ -34,6 +34,10 @@
       .gas-button { right:0; bottom:0; width:78px; height:78px; background:#1675bdde; }
       .brake-button { right:88px; bottom:10px; width:66px; height:66px; background:#a84740dd; }
       .exit-button { right:90px; bottom:96px; width:56px; height:56px; background:#344a5ddd; }
+      .steer-controls { display:none; position:absolute; left:22px; bottom:24px; gap:16px; pointer-events:none; }
+      .steer-controls.visible { display:flex; }
+      .steer-controls .action-button { position:static; width:78px; height:78px; font-size:30px; background:#102b42d9; }
+      .steer-controls .action-button:active { background:#1675bd; }
       .settings-button { position:absolute; top:14px; right:14px; width:42px; height:42px; border-radius:50%; font-size:20px; }
       .settings-panel { position:absolute; top:64px; right:14px; width:min(290px,calc(100vw - 28px)); padding:15px; border:1px solid #ffffff55; border-radius:13px; background:#081b2df2; backdrop-filter:blur(12px); box-shadow:0 12px 36px #00111d80; pointer-events:auto; }
       .settings-heading { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:900; letter-spacing:.12em; margin-bottom:18px; }
