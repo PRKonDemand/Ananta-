@@ -61,10 +61,10 @@ export class PlayerCamera {
         }
         this.lastPinch = distance;
       } else {
-        this.desiredYaw += lookYawDelta(dx);
+        this.desiredYaw += lookYawDelta(dx) * (this.invertX ? -1 : 1);
         this.manualLookUntil = performance.now() + 2500;
         this.desiredPitch = THREE.MathUtils.clamp(
-          this.desiredPitch + lookPitchDelta(dy), -0.35, 0.85);
+          this.desiredPitch + lookPitchDelta(dy) * (this.invertY ? -1 : 1), -0.35, 0.85);
       }
     });
     const release = (event) => {

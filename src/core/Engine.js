@@ -10,6 +10,7 @@ import { PlayerCamera } from '../controls/PlayerCamera.js';
 import { PlayerController } from '../player/PlayerController.js';
 import { VehicleManager } from '../vehicles/VehicleManager.js';
 import { Hud } from '../UI/Hud.js';
+import { MainMenu } from '../UI/MainMenu.js';
 import { installLandscapeMode } from './Orientation.js';
 import { interpolateTransform } from './Interpolation.js';
 import { SoundManager } from '../audio/SoundManager.js';
@@ -55,8 +56,19 @@ export class Engine {
     // interrupt movement later.
     this.renderer.compileAsync?.(this.scene, this.camera).catch(() => {});
     installLandscapeMode(() => resizeRenderer(this.renderer, this.camera));
+    this.menuOpen = true;
+    this.hud.root.style.display = 'none';
+    new MainMenu(this);
     this.loop.start();
     return this;
+  }
+
+  /** Leave the main menu and begin playing. */
+  startGame() {
+    this.menuOpen = false;
+    this.hud.root.style.display = '';
+    this.playerCamera.setYaw(0);
+    this.playerCamera.smoothedTarget = null;
   }
 
   #interact() {
@@ -119,6 +131,15 @@ export class Engine {
   }
 
   #frame(delta, elapsed) {
+    if (this.menuOpen) {
+      // Slow cinematic orbit over the city behind the title menu.
+      const t = elapsed * 0.03;
+      this.camera.position.set(Math.sin(t) * 300, 130 + Math.sin(elapsed * 0.1) * 18, Math.cos(t) * 300);
+      this.camera.lookAt(-20, 90, -20);
+      this.world.update(elapsed, delta, null);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     const input = this.hud.getInput();
     if (input.interactPressed) {
       this.#interact();

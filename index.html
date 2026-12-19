@@ -53,17 +53,36 @@
       #rotate-overlay h1 { margin:0; font-size:22px; letter-spacing:.06em; }
       #rotate-overlay p { margin:0; color:#c5d4df; font-size:14px; line-height:1.5; }
       @keyframes rotate-hint { 0%,100% { transform:rotate(0deg); } 50% { transform:rotate(90deg); } }
-      #intro-overlay { position:fixed; inset:0; z-index:40; background:radial-gradient(ellipse at 50% 65%, #155e8a 0%, #0b2235 62%, #050f1a 100%); color:#fff; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; text-align:center; padding:28px; transition:opacity .7s ease; }
-      #intro-overlay.done { opacity:0; pointer-events:none; }
-      #intro-overlay .intro-city { font-size:44px; animation:intro-rise 2.2s ease both; }
-      #intro-overlay h1 { margin:0; font-size:52px; letter-spacing:.34em; text-indent:.34em; background:linear-gradient(180deg,#ffffff,#7fd0ff); -webkit-background-clip:text; background-clip:text; color:transparent; animation:intro-title 2.6s ease both; }
-      #intro-overlay p { margin:0; color:#c5d4df; font-size:16px; letter-spacing:.14em; animation:intro-rise 2.2s .5s ease both; }
-      #intro-overlay .intro-bar { width:min(320px,70vw); height:5px; border-radius:99px; background:#ffffff2b; overflow:hidden; }
-      #intro-overlay .intro-bar i { display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#2f9be8,#37c8e8); animation:intro-load 4.6s linear both; }
-      #intro-overlay small { color:#8fb3c9; font-size:12px; letter-spacing:.1em; }
-      @keyframes intro-title { from { opacity:0; transform:scale(1.25); letter-spacing:.6em; } to { opacity:1; transform:scale(1); letter-spacing:.34em; } }
-      @keyframes intro-rise { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
-      @keyframes intro-load { from { width:0; } to { width:100%; } }
+      #main-menu { position:fixed; inset:0; z-index:40; color:#f3e9d2; font-family:Georgia,"Times New Roman",serif; transition:opacity .85s ease; overflow:hidden; }
+      #main-menu.menu-leaving { opacity:0; pointer-events:none; }
+      .menu-vignette { position:absolute; inset:0; background:linear-gradient(180deg,rgba(6,18,32,.55),rgba(6,18,32,.08) 38%,rgba(6,18,32,.12) 62%,rgba(4,12,22,.78)); }
+      .menu-particles i { position:absolute; bottom:-2vh; border-radius:50%; background:radial-gradient(circle,#ffe9b8,rgba(255,233,184,0)); opacity:0; animation:menu-float linear infinite; }
+      @keyframes menu-float { 0% { transform:translateY(0); opacity:0; } 12% { opacity:.9; } 85% { opacity:.5; } 100% { transform:translateY(-105vh) translateX(4vw); opacity:0; } }
+      .menu-content { position:relative; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; }
+      .menu-rule { display:flex; align-items:center; gap:12px; width:min(420px,72vw); }
+      .menu-rule::before,.menu-rule::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,#c9a86a); }
+      .menu-rule::after { background:linear-gradient(90deg,#c9a86a,transparent); }
+      .menu-rule.small { width:min(260px,60vw); margin:6px auto 14px; }
+      .menu-diamond { width:8px; height:8px; transform:rotate(45deg); background:#e8cf9a; box-shadow:0 0 10px #e8cf9a99; }
+      .menu-title { margin:2px 0 0; font-size:clamp(44px,9vw,84px); font-weight:500; letter-spacing:.42em; text-indent:.42em; color:#f7ecd2; text-shadow:0 2px 26px rgba(0,0,0,.55),0 0 44px rgba(232,207,154,.35); animation:menu-title-in 2.2s ease both; }
+      @keyframes menu-title-in { from { opacity:0; letter-spacing:.62em; filter:blur(6px); } to { opacity:1; letter-spacing:.42em; filter:none; } }
+      .menu-subtitle { margin:0; font-size:clamp(11px,2vw,15px); letter-spacing:.5em; text-indent:.5em; color:#e2d3ac; animation:menu-fade 2s .5s ease both; }
+      .menu-buttons { display:flex; flex-direction:column; gap:14px; margin-top:26px; animation:menu-fade 2s .9s ease both; }
+      @keyframes menu-fade { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+      .menu-button { position:relative; width:min(320px,74vw); padding:15px 30px; background:linear-gradient(180deg,rgba(20,34,52,.72),rgba(10,20,34,.82)); border:1px solid #c9a86a99; color:#f3e9d2; font-family:inherit; font-size:17px; letter-spacing:.42em; text-indent:.42em; cursor:pointer; transition:all .25s ease; clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%); }
+      .menu-button:hover,.menu-button:active { background:linear-gradient(180deg,rgba(201,168,106,.9),rgba(160,128,74,.95)); color:#1c1508; box-shadow:0 0 28px rgba(232,207,154,.45); }
+      .menu-play { font-size:20px; padding:18px 30px; border-color:#e8cf9a; }
+      .menu-button-diamond { display:inline-block; width:7px; height:7px; margin-right:14px; transform:rotate(45deg) translateY(-2px); background:currentColor; }
+      .menu-places { margin-top:24px; font-size:12px; letter-spacing:.24em; color:#d8c9a3cc; animation:menu-fade 2s 1.2s ease both; }
+      .menu-version { position:absolute; right:18px; bottom:14px; font-size:11px; letter-spacing:.2em; color:#d8c9a399; }
+      .menu-settings { position:absolute; inset:0; margin:auto; width:min(430px,92vw); height:fit-content; max-height:92vh; overflow:auto; padding:30px 34px; background:linear-gradient(180deg,rgba(14,26,42,.94),rgba(8,16,28,.96)); border:1px solid #c9a86a88; box-shadow:0 24px 70px rgba(0,0,0,.6); text-align:center; }
+      .menu-settings h2 { margin:0; font-weight:500; letter-spacing:.42em; text-indent:.42em; font-size:24px; color:#f7ecd2; }
+      .menu-settings label { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:13px 2px; border-bottom:1px solid #c9a86a2e; font-size:15px; letter-spacing:.08em; }
+      .menu-settings input[type=range] { width:150px; accent-color:#c9a86a; }
+      .menu-settings input[type=checkbox] { width:20px; height:20px; accent-color:#c9a86a; }
+      .menu-settings strong { color:#e8cf9a; }
+      .menu-help { padding:16px 0 4px; font-size:12.5px; line-height:1.9; letter-spacing:.06em; color:#d8c9a3bb; }
+      .menu-back { margin:18px auto 0; width:min(240px,70vw); }
       @media (orientation:portrait) and (pointer:coarse) {
         #rotate-overlay { display:flex; }
       }
@@ -92,15 +111,13 @@
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
-    <div id="intro-overlay">
-      <div class="intro-city">🏙️ 🌉 ✈️</div>
       <h1>ANANTA</h1>
       <p>PHYSICS-FIRST OPEN WORLD</p>
       <div class="intro-bar"><i></i></div>
       <small>Shanghai · Tokyo · Tower Bridge · Green Island Airport</small>
     </div>
     <div id="rotate-overlay" role="alert">
-      <div class="rotate-icon">📱</div>
+      <div class="rotate-icon">&#8635;</div>
       <h1>Rotate your device</h1>
       <p>ANANTA is designed for landscape mode.<br />Turn your phone sideways to play.</p>
     </div>
