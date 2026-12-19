@@ -1,0 +1,304 @@
+import * as THREE from 'three';
+import { RAPIER } from '../physics/PhysicsWorld.js';
+import { CollisionLayer, Groups, interactionGroups } from '../physics/CollisionManager.js';
+import { WORLD } from '../config/WorldConfig.js';
+import { clampSpeedMultiplier } from '../player/MovementConfig.js';
+import {
+  CAR, aeroDrag, clampTyreForce, drivetrainForce, maxSteerAtSpeed,
+  rollingResistanceForce, suspensionForce,
+} from './CarPhysics.js';
+
+/**
+ * Dynamic raycast car: a real Rapier rigid body held up by four
+ * spring-damper suspension rays, driven through a gearbox, slowed by
+ * aero drag + rolling resistance, and gripping through a friction
+ * circle whose limit follows suspension load — so acceleration,
+ * braking and cornering visibly transfer weight (pitch/roll) and
+ * change grip, Asphalt-style but physics-driven.
+ */
+const WHEEL_LOCAL = [
+  { x: -0.95, z: -1.35, front: true },
+  { x: 0.95, z: -1.35, front: true },
+  { x: -0.95, z: 1.35, front: false },
+  { x: 0.95, z: 1.35, front: false },
+];
+
+function createWheelVisual() {
+  const group = new THREE.Group();
+  const tire = new THREE.Mesh(
+    new THREE.CylinderGeometry(CAR.wheelRadius, CAR.wheelRadius, 0.28, 24),
+    new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.95 }));
+  tire.rotation.z = Math.PI / 2;
+  const rim = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.21, 0.21, 0.3, 5),
+    new THREE.MeshStandardMaterial({ color: 0xc8d2da, metalness: 0.85, roughness: 0.25 }));
+  rim.rotation.z = Math.PI / 2;
+  group.add(tire, rim);
+  group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return group;
+}
+
+function createCarVisual() {
+  const root = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({
+    color: 0x0f6fd6, metalness: 0.65, roughness: 0.22,
+  });
+  const glass = new THREE.MeshStandardMaterial({
+    color: 0x10161d, metalness: 0.4, roughness: 0.12,
+  });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.8 });
+  // Low, wide sports body: main shell, nose wedge, cabin, spoiler.
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 4.3), paint);
+  body.position.y = 0.08;
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 0.9), paint);
+  nose.position.set(0, -0.02, -2.2);
+  nose.rotation.x = 0.16;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.55, 2.0), glass);
+  cabin.position.set(0, 0.55, 0.15);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 1.7), paint);
+  roof.position.set(0, 0.86, 0.2);
+  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.07, 0.42), dark);
+  spoiler.position.set(0, 0.72, 2.05);
+  spoiler.rotation.x = -0.18;
+  root.add(body, nose, cabin, roof, spoiler);
+  for (const x of [-0.7, 0.7]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4, 0.08), dark);
+    strut.position.set(x, 0.5, 2.0);
+    root.add(strut);
+    const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.06),
+      new THREE.MeshBasicMaterial({ color: 0xdff2ff }));
+    headlight.position.set(x, 0.12, -2.62);
+    root.add(headlight);
+    const taillight = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.1, 0.06),
+      new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
+    taillight.position.set(x, 0.22, 2.16);
+    root.add(taillight);
+  }
+  const wheels = WHEEL_LOCAL.map((wheel) => {
+    const visual = createWheelVisual();
+    visual.position.set(wheel.x, -0.25, wheel.z);
+    root.add(visual);
+    return visual;
+  });
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return { root, wheels };
+}
+
+export class DynamicCar {
+  constructor(scene, physics, x, z) {
+    this.scene = scene;
+    this.physics = physics;
+    this.kind = 'car';
+    this.gear = 0;
+    this.rpm = CAR.idleRpm;
+    this.steerAngle = 0;
+    this.wheelSpin = 0;
+    this.prevCompression = [0, 0, 0, 0];
+    this.wheelLoad = [0, 0, 0, 0];
+    this.groundedWheels = 0;
+
+    this.body = physics.world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(x, WORLD.roads.surfaceY + 0.75, z)
+        .setLinearDamping(0.02)
+        .setAngularDamping(0.6)
+        .setCanSleep(false)
+        .setCcdEnabled(true),
+    );
+    // Chassis collider with low centre of mass for stable weight transfer.
+    this.collider = physics.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(0.95, 0.42, 2.1)
+        .setTranslation(0, -0.05, 0)
+        .setDensity(CAR.mass / (1.9 * 0.84 * 4.2))
+        .setFriction(0.4)
+        .setCollisionGroups(Groups.vehicle),
+      this.body,
+    );
+    const { root, wheels } = createCarVisual();
+    this.visual = root;
+    this.visual.name = 'PlayerCar';
+    this.wheelVisuals = wheels;
+    this.scene.add(this.visual);
+    this.syncVisual();
+  }
+
+  get position() { return this.body.translation(); }
+
+  get quaternion() { return this.body.rotation(); }
+
+  /** Heading yaw derived from the body quaternion. */
+  get yaw() {
+    const q = this.body.rotation();
+    const forward = new THREE.Vector3(0, 0, -1)
+      .applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w));
+    return Math.atan2(-forward.x, -forward.z);
+  }
+
+  /** Forward speed (m/s), signed. */
+  get speed() {
+    const v = this.body.linvel();
+    const q = this.body.rotation();
+    const forward = new THREE.Vector3(0, 0, -1)
+      .applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w));
+    return v.x * forward.x + v.y * forward.y + v.z * forward.z;
+  }
+
+  get cameraTarget() {
+    const p = this.body.translation();
+    return { x: p.x, y: p.y + 0.85, z: p.z };
+  }
+
+  update(input, delta, multiplier) {
+    const dt = Math.min(delta, 1 / 30);
+    const speedScale = clampSpeedMultiplier(multiplier);
+    const body = this.body;
+    const q = body.rotation();
+    const quat = new THREE.Quaternion(q.x, q.y, q.z, q.w);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(quat);
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(quat);
+    const velocity = body.linvel();
+    const speed = this.speed;
+
+    // Steering: smoothed, speed-sensitive angle.
+    const steerInput = THREE.MathUtils.clamp(input.moveX || 0, -1, 1);
+    const targetSteer = -steerInput * maxSteerAtSpeed(speed);
+    this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, dt * 8);
+
+    // Throttle / brake / reverse.
+    let throttle = input.accelerator ? 1 : Math.max(0, input.moveY || 0);
+    const brakeInput = input.brake || (input.moveY || 0) < -0.1;
+    let driveForce = 0;
+    let brakeForce = 0;
+    if (brakeInput) {
+      if (speed > 0.5) {
+        brakeForce = CAR.brakeForce;
+        throttle = 0;
+      } else {
+        // Reverse gear.
+        const reverseRpm = Math.max(CAR.idleRpm,
+          Math.abs(speed) / CAR.wheelRadius * CAR.reverseGear * CAR.finalDrive * 9.55);
+        driveForce = -Math.min(9000, 260 * CAR.reverseGear * CAR.finalDrive)
+          * Math.min(1, reverseRpm / 3000 + 0.4);
+        this.rpm = reverseRpm;
+      }
+    } else if (throttle > 0) {
+      const drive = drivetrainForce(speed, throttle * speedScale, this.gear);
+      driveForce = drive.force;
+      this.gear = drive.gear;
+      this.rpm = drive.rpm;
+    } else {
+      this.rpm = Math.max(CAR.idleRpm, this.rpm - dt * 3000);
+    }
+
+    // Aerodynamic drag + rolling resistance at the centre of mass.
+    const drag = aeroDrag(speed) + rollingResistanceForce(speed, CAR.mass * 9.81);
+    const dragImpulse = forward.clone().multiplyScalar(-drag * dt);
+    body.applyImpulse({ x: dragImpulse.x, y: 0, z: dragImpulse.z }, true);
+
+    // Per-wheel suspension + tyre forces.
+    const rayGroups = interactionGroups(
+      CollisionLayer.VEHICLE, CollisionLayer.WORLD | CollisionLayer.DYNAMIC);
+    this.groundedWheels = 0;
+    const compressions = [0, 0, 0, 0];
+    WHEEL_LOCAL.forEach((wheel, i) => {
+      const attachLocal = new THREE.Vector3(wheel.x, 0.05, wheel.z);
+      const attach = attachLocal.clone().applyQuaternion(quat)
+        .add(new THREE.Vector3(body.translation().x, body.translation().y, body.translation().z));
+      const ray = new RAPIER.Ray(
+        { x: attach.x, y: attach.y, z: attach.z },
+        { x: -up.x, y: -up.y, z: -up.z },
+      );
+      const maxLength = CAR.suspensionRestLength + CAR.wheelRadius;
+      const hit = this.physics.world.castRay(
+        ray, maxLength, true, undefined, rayGroups, undefined, body.handle);
+      if (!hit) {
+        this.prevCompression[i] = 0;
+        this.wheelLoad[i] = 0;
+        return;
+      }
+      this.groundedWheels++;
+      const compression = maxLength - hit.timeOfImpact;
+      compressions[i] = compression;
+      const compressionVelocity = (compression - this.prevCompression[i]) / dt;
+      this.prevCompression[i] = compression;
+      const load = suspensionForce(compression, compressionVelocity);
+      this.wheelLoad[i] = load;
+      const contact = attach.clone().addScaledVector(up, -hit.timeOfImpact);
+
+      // Suspension force along body up at the contact patch: this is
+      // what creates pitch under braking and roll in corners.
+      const suspImpulse = up.clone().multiplyScalar(load * dt);
+      body.applyImpulseAtPoint(
+        { x: suspImpulse.x, y: suspImpulse.y, z: suspImpulse.z },
+        { x: contact.x, y: contact.y, z: contact.z }, true);
+
+      // Tyre forces in wheel frame (front wheels steered).
+      const steer = wheel.front ? this.steerAngle : 0;
+      const wheelForward = forward.clone().applyAxisAngle(up, steer);
+      const wheelRight = right.clone().applyAxisAngle(up, steer);
+      const pointVelocity = body.velocityAtPoint({ x: contact.x, y: contact.y, z: contact.z });
+      const pv = new THREE.Vector3(pointVelocity.x, pointVelocity.y, pointVelocity.z);
+      const longitudinalSpeed = pv.dot(wheelForward);
+      const lateralSpeed = pv.dot(wheelRight);
+
+      let longitudinal = 0;
+      if (!wheel.front) longitudinal += driveForce / 2; // rear-wheel drive
+      if (brakeForce > 0) {
+        longitudinal -= Math.sign(longitudinalSpeed || 1) * brakeForce / 4;
+      }
+      // Lateral grip: oppose sideways slip, limited by friction circle.
+      let lateral = -lateralSpeed * CAR.lateralStiffness * 0.02;
+      const clamped = clampTyreForce(longitudinal, lateral, load);
+      longitudinal = clamped.longitudinal;
+      lateral = clamped.lateral;
+
+      const tyreImpulse = wheelForward.multiplyScalar(longitudinal * dt)
+        .add(wheelRight.multiplyScalar(lateral * dt));
+      body.applyImpulseAtPoint(
+        { x: tyreImpulse.x, y: tyreImpulse.y, z: tyreImpulse.z },
+        { x: contact.x, y: contact.y, z: contact.z }, true);
+    });
+
+    // Anti-roll bars: torque opposing left/right compression difference.
+    for (const [left, rightIndex] of [[0, 1], [2, 3]]) {
+      const diff = compressions[left] - compressions[rightIndex];
+      if (diff !== 0) {
+        const torque = forward.clone().multiplyScalar(
+          diff * CAR.antiRollStiffness * CAR.track * 0.5 * dt);
+        body.applyTorqueImpulse({ x: torque.x, y: torque.y, z: torque.z }, true);
+      }
+    }
+
+    // Visuals: wheel travel, steering and spin.
+    this.wheelSpin += (speed / CAR.wheelRadius) * dt;
+    WHEEL_LOCAL.forEach((wheel, i) => {
+      const visual = this.wheelVisuals[i];
+      visual.position.set(wheel.x, -0.25 + compressions[i] * 0.55, wheel.z);
+      visual.rotation.set(0, wheel.front ? this.steerAngle : 0, 0);
+      visual.children.forEach((child) => { child.rotation.x = this.wheelSpin; });
+    });
+    this.syncVisual();
+  }
+
+  syncVisual() {
+    const p = this.body.translation();
+    const q = this.body.rotation();
+    this.visual.position.set(p.x, p.y, p.z);
+    this.visual.quaternion.set(q.x, q.y, q.z, q.w);
+  }
+
+  setVisualTransform({ x, y, z, yaw, quaternion }) {
+    this.visual.position.set(x, y, z);
+    if (quaternion) {
+      this.visual.quaternion.set(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+    } else {
+      this.visual.rotation.set(0, yaw, 0);
+    }
+  }
+
+  dispose() {
+    this.physics.world.removeRigidBody(this.body);
+    this.scene.remove(this.visual);
+  }
+}

@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { createScene } from './Scene.js';
 import { createCamera } from './Camera.js';
 import { createRenderer, maxPixelRatio, resizeRenderer } from './Renderer.js';
@@ -83,7 +84,8 @@ export class Engine {
       player: { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw },
       vehicles: this.vehicles.vehicles.map((vehicle) => {
         const v = vehicle.position;
-        return { x: v.x, y: v.y, z: v.z, yaw: vehicle.yaw };
+        const q = vehicle.quaternion ?? { x: 0, y: Math.sin(vehicle.yaw / 2), z: 0, w: Math.cos(vehicle.yaw / 2) };
+        return { x: v.x, y: v.y, z: v.z, yaw: vehicle.yaw, quaternion: { ...q } };
       }),
     };
   }
@@ -120,8 +122,18 @@ export class Engine {
     // Interpolated render transforms for player and vehicles.
     const playerRender = interpolateTransform(
       this.prevState.player, this.currentState.player, alpha);
-    const vehicleRenders = this.currentState.vehicles.map((current, i) =>
-      interpolateTransform(this.prevState.vehicles[i], current, alpha));
+    const vehicleRenders = this.currentState.vehicles.map((current, i) => {
+      const prev = this.prevState.vehicles[i];
+      const render = interpolateTransform(prev, current, alpha);
+      if (prev.quaternion && current.quaternion) {
+        const a = new THREE.Quaternion(
+          prev.quaternion.x, prev.quaternion.y, prev.quaternion.z, prev.quaternion.w);
+        const b = new THREE.Quaternion(
+          current.quaternion.x, current.quaternion.y, current.quaternion.z, current.quaternion.w);
+        render.quaternion = a.slerp(b, alpha);
+      }
+      return render;
+    });
     this.vehicles.vehicles.forEach((vehicle, i) =>
       vehicle.setVisualTransform(vehicleRenders[i]));
 

@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CAR, aeroDrag, clampTyreForce, drivetrainForce, engineTorque,
+  maxSteerAtSpeed, suspensionForce, wheelLoads,
+} from '../src/vehicles/CarPhysics.js';
+
+test('engine torque peaks mid-range and gears shift up with speed', () => {
+  assert.ok(engineTorque(4000) > engineTorque(1000));
+  assert.ok(engineTorque(4000) > engineTorque(6800));
+  const slow = drivetrainForce(5, 1, 0);
+  const fast = drivetrainForce(35, 1, slow.gear);
+  assert.ok(fast.gear > slow.gear, `gear ${slow.gear} -> ${fast.gear}`);
+  assert.ok(slow.force > 0 && fast.force > 0);
+});
+
+test('aero drag grows with speed squared and opposes motion', () => {
+  assert.ok(aeroDrag(20) > aeroDrag(10) * 3.9);
+  assert.ok(aeroDrag(-10) < 0);
+});
+
+test('suspension force rises with compression, never pulls down', () => {
+  assert.ok(suspensionForce(0.2, 0) > suspensionForce(0.1, 0));
+  assert.equal(suspensionForce(0, -5), 0);
+  // Static load per wheel should roughly hold the car at rest compression.
+  const restCompression = (CAR.mass * 9.81 / 4) / CAR.suspensionStiffness;
+  assert.ok(restCompression > 0.05 && restCompression < CAR.suspensionRestLength);
+});
+
+test('weight transfer loads rear under acceleration, outside in corners', () => {
+  const still = wheelLoads(0, 0);
+  const accelerating = wheelLoads(4, 0);
+  assert.ok(accelerating.rearLeft > still.rearLeft);
+  assert.ok(accelerating.frontLeft < still.frontLeft);
+  const cornering = wheelLoads(0, 5);
+  assert.ok(cornering.frontRight > cornering.frontLeft);
+  const braking = wheelLoads(-6, 0);
+  assert.ok(braking.frontLeft > still.frontLeft);
+});
+
+test('friction circle clamps combined tyre force to mu*load', () => {
+  const clamped = clampTyreForce(10000, 10000, 3000);
+  assert.ok(Math.hypot(clamped.longitudinal, clamped.lateral) <= CAR.tyreMu * 3000 + 1e-6);
+});
+
+test('steering angle shrinks with speed', () => {
+  assert.ok(maxSteerAtSpeed(0) > maxSteerAtSpeed(30));
+});

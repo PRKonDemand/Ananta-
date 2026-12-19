@@ -3,6 +3,7 @@ import { RAPIER } from '../physics/PhysicsWorld.js';
 import { Groups } from '../physics/CollisionManager.js';
 import { WORLD } from '../config/WorldConfig.js';
 import { clampSpeedMultiplier } from '../player/MovementConfig.js';
+import { DynamicCar } from './DynamicCar.js';
 
 function wheel(group, x, y, z, radius) {
   const tire = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.19, 8, 18),
@@ -156,7 +157,7 @@ export class VehicleManager {
   constructor(scene, physics) {
     this.vehicles = [
       new ArcadeVehicle(scene, physics, 'bike', -3.8, -123),
-      new ArcadeVehicle(scene, physics, 'car', 3.7, -123),
+      new DynamicCar(scene, physics, 3.7, -123),
     ];
   }
   nearest(position, maxDistance = 6.5) {
