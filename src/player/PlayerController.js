@@ -117,6 +117,12 @@ export class PlayerController {
     this.avatar.rotation.y = this.yaw;
   }
 
+  /** Place the avatar at an interpolated render transform. */
+  setVisualTransform({ x, y, z, yaw }) {
+    this.avatar.position.set(x, y, z);
+    this.avatar.rotation.y = yaw;
+  }
+
   setPosition(x, y, z) {
     this.body.setTranslation({ x, y, z }, true);
     this.body.setNextKinematicTranslation({ x, y, z });

@@ -13,7 +13,7 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test": "node --test tests/PhysicsTests.js tests/CollisionTests.js tests/WorldTests.js tests/LandmarkTests.js tests/PlayerMovementTests.js tests/OrientationTests.js"
+    "test": "node --test tests/PhysicsTests.js tests/CollisionTests.js tests/WorldTests.js tests/LandmarkTests.js tests/PlayerMovementTests.js tests/OrientationTests.js tests/InterpolationTests.js"
   },
   "type": "module",
   "version": "0.1.0"

@@ -10,6 +10,7 @@ import { PlayerController } from '../player/PlayerController.js';
 import { VehicleManager } from '../vehicles/VehicleManager.js';
 import { Hud } from '../UI/Hud.js';
 import { installLandscapeMode } from './Orientation.js';
+import { interpolateTransform } from './Interpolation.js';
 import { WORLD } from '../config/WorldConfig.js';
 
 /** Gameplay engine: player, touch controls, follow camera and arcade vehicles. */
@@ -21,6 +22,9 @@ export class Engine {
     this.camera = createCamera(window.innerWidth / window.innerHeight);
     this.loop = new GameLoop((delta, elapsed) => this.#frame(delta, elapsed));
     this.fps = 0;
+    this.physicsAccumulator = 0;
+    this.prevState = null;
+    this.currentState = null;
     this.#fpsFrames = 0;
     this.#fpsTime = 0;
     this.currentVehicle = null;
@@ -38,6 +42,8 @@ export class Engine {
     this.playerCamera = new PlayerCamera(this.camera, this.canvas);
     this.hud = new Hud();
 
+    this.currentState = this.#snapshot();
+    this.prevState = this.currentState;
     installLandscapeMode(() => resizeRenderer(this.renderer, this.camera));
     this.loop.start();
     return this;
@@ -70,30 +76,70 @@ export class Engine {
     this.hud.setVehicleMode(vehicle);
   }
 
+  /** Physics transforms of player + vehicles, for render interpolation. */
+  #snapshot() {
+    const p = this.player.position;
+    return {
+      player: { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw },
+      vehicles: this.vehicles.vehicles.map((vehicle) => {
+        const v = vehicle.position;
+        return { x: v.x, y: v.y, z: v.z, yaw: vehicle.yaw };
+      }),
+    };
+  }
+
   #frame(delta, elapsed) {
     const input = this.hud.getInput();
-    if (input.interactPressed) this.#interact();
-
-    // Substep at up to 60 Hz slices: on a 20-30 FPS phone a single capped
-    // dt made movement run in slow motion and judder ("buffering").
-    const steps = Math.min(6, Math.max(1, Math.round(delta / (1 / 60))));
-    const dt = Math.min(delta, 0.1) / steps;
-    for (let i = 0; i < steps; i++) {
-      if (this.currentVehicle) {
-        this.currentVehicle.update(input, dt, this.hud.speedMultiplier);
-      } else {
-        this.player.update(input, dt, this.hud.speedMultiplier, this.playerCamera.yaw);
-      }
-      this.physics.step(dt);
+    if (input.interactPressed) {
+      this.#interact();
+      this.currentState = this.#snapshot();
+      this.prevState = this.currentState;
     }
 
+    // Fixed 60 Hz physics, decoupled from render rate. Leftover time
+    // becomes the interpolation alpha, so visuals move smoothly even
+    // when the display runs at 30/90/120 Hz or frames drop.
+    const STEP = 1 / 60;
+    this.physicsAccumulator += Math.min(delta, 0.1);
+    let steps = 0;
+    while (this.physicsAccumulator >= STEP && steps < 6) {
+      this.prevState = this.currentState;
+      if (this.currentVehicle) {
+        this.currentVehicle.update(input, STEP, this.hud.speedMultiplier);
+      } else {
+        this.player.update(input, STEP, this.hud.speedMultiplier, this.playerCamera.yaw);
+      }
+      this.physics.stepFixed(1);
+      this.currentState = this.#snapshot();
+      this.physicsAccumulator -= STEP;
+      steps++;
+    }
+    if (steps === 6) this.physicsAccumulator = 0; // avoid spiral of death
+    const alpha = this.physicsAccumulator / STEP;
+
+    // Interpolated render transforms for player and vehicles.
+    const playerRender = interpolateTransform(
+      this.prevState.player, this.currentState.player, alpha);
+    const vehicleRenders = this.currentState.vehicles.map((current, i) =>
+      interpolateTransform(this.prevState.vehicles[i], current, alpha));
+    this.vehicles.vehicles.forEach((vehicle, i) =>
+      vehicle.setVisualTransform(vehicleRenders[i]));
+
     if (this.currentVehicle) {
+      const index = this.vehicles.vehicles.indexOf(this.currentVehicle);
+      const render = vehicleRenders[index];
       this.player.syncRiding(this.currentVehicle);
-      this.playerCamera.follow(this.currentVehicle.cameraTarget, delta, true);
+      this.player.avatar.position.set(
+        render.x, render.y + this.player.ridingOffset.y, render.z + this.player.ridingOffset.z);
+      this.player.avatar.rotation.y = render.yaw;
+      this.playerCamera.follow(
+        { x: render.x, y: render.y + 0.85, z: render.z }, delta, true);
     } else {
+      this.player.setVisualTransform(playerRender);
       const nearby = this.vehicles.nearest(this.player.position);
       this.hud.setNearbyVehicle(nearby);
-      this.playerCamera.follow(this.player.cameraTarget, delta, false);
+      this.playerCamera.follow(
+        { x: playerRender.x, y: playerRender.y + 0.82, z: playerRender.z }, delta, false);
     }
 
     this.world.update(elapsed);

@@ -133,6 +133,12 @@ class ArcadeVehicle {
     this.visual.rotation.y = this.yaw;
   }
 
+  /** Place the vehicle visual at an interpolated render transform. */
+  setVisualTransform({ x, y, z, yaw }) {
+    this.visual.position.set(x, y, z);
+    this.visual.rotation.y = yaw;
+  }
+
   get position() { return this.body.translation(); }
   get cameraTarget() {
     const p = this.body.translation();
