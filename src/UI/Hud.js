@@ -144,6 +144,12 @@ export class Hud {
     if (vehicle) this.actionButton.textContent = `ENTER ${vehicle.kind.toUpperCase()}`;
   }
 
+  setActionLabel(label) {
+    if (this.vehicleMode) return;
+    this.actionButton.hidden = !label;
+    if (label) this.actionButton.textContent = label;
+  }
+
   setVehicleMode(vehicle) {
     this.vehicleMode = !!vehicle;
     this.actionButton.hidden = true;

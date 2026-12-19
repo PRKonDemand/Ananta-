@@ -8,6 +8,9 @@ import { Water } from '../world/waterways/Water.js';
 import { createSky } from '../world/environment/Sky.js';
 import { createLighting } from '../world/environment/Lighting.js';
 import { LandmarkManager } from '../world/landmarks/LandmarkManager.js';
+import { createSecondIslandMesh, createSecondIslandCollider } from '../world/second-island/SecondIsland.js';
+import { createTowerBridge, createTowerBridgeColliders } from '../world/second-island/TowerBridge.js';
+import { ShanghaiElevator } from '../world/landmarks/shanghai/ShanghaiElevator.js';
 
 /** Builds the expanded city with walkable terrain and solid building footprints. */
 export class WorldManager {
@@ -29,6 +32,11 @@ export class WorldManager {
     this.colliders.push(...createBuildingColliders(this.physics));
     this.landmarks = new LandmarkManager(this.scene, this.physics).build([1, 2]);
     this.colliders.push(...this.landmarks.colliders);
+    this.scene.add(createSecondIslandMesh());
+    this.colliders.push(createSecondIslandCollider(this.physics));
+    this.scene.add(createTowerBridge());
+    this.colliders.push(...createTowerBridgeColliders(this.physics));
+    this.elevator = new ShanghaiElevator(this.scene, this.physics);
     this.water = new Water();
     this.scene.add(this.water.mesh);
     this.physics.stepFixed(1);

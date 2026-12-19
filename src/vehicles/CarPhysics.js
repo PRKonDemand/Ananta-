@@ -98,5 +98,5 @@ export function clampTyreForce(longitudinal, lateral, load) {
 
 /** Speed-sensitive steering: full lock parking, small angle at speed. */
 export function maxSteerAtSpeed(speed) {
-  return CAR.maxSteerAngle / (1 + Math.abs(speed) * 0.09);
+  return CAR.maxSteerAngle / (1 + Math.abs(speed) * 0.16);
 }

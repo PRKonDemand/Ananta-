@@ -76,7 +76,7 @@ function createCarVisual() {
   }
   const wheels = WHEEL_LOCAL.map((wheel) => {
     const visual = createWheelVisual();
-    visual.position.set(wheel.x, -0.25, wheel.z);
+    visual.position.set(wheel.x, -0.31, wheel.z);
     root.add(visual);
     return visual;
   });
@@ -274,7 +274,7 @@ export class DynamicCar {
     this.wheelSpin += (speed / CAR.wheelRadius) * dt;
     WHEEL_LOCAL.forEach((wheel, i) => {
       const visual = this.wheelVisuals[i];
-      visual.position.set(wheel.x, -0.25 + compressions[i] * 0.55, wheel.z);
+      visual.position.set(wheel.x, -0.40 + compressions[i], wheel.z);
       visual.rotation.set(0, wheel.front ? this.steerAngle : 0, 0);
       visual.children.forEach((child) => { child.rotation.x = this.wheelSpin; });
     });

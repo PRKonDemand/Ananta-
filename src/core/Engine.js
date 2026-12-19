@@ -30,6 +30,7 @@ export class Engine {
     this.#fpsFrames = 0;
     this.#fpsTime = 0;
     this.currentVehicle = null;
+    this.inElevator = false;
   }
 
   #fpsFrames;
@@ -57,6 +58,18 @@ export class Engine {
   }
 
   #interact() {
+    const elevator = this.world.elevator;
+    if (this.inElevator) return; // riding: exit is automatic on arrival
+    if (!this.currentVehicle && elevator && !elevator.moving
+      && elevator.distanceTo(this.player.position) < 9) {
+      this.inElevator = true;
+      this.player.setEnabled(false);
+      this.player.avatar.visible = true;
+      this.player.avatar.scale.setScalar(1);
+      elevator.ride();
+      this.sound.blip(880);
+      return;
+    }
     if (this.currentVehicle) {
       const vehicle = this.currentVehicle;
       const p = vehicle.position;
@@ -144,7 +157,31 @@ export class Engine {
     this.vehicles.vehicles.forEach((vehicle, i) =>
       vehicle.setVisualTransform(vehicleRenders[i]));
 
-    if (this.currentVehicle) {
+    if (this.inElevator) {
+      const elevator = this.world.elevator;
+      const arrived = elevator.update(delta);
+      const cabin = elevator.position;
+      this.player.avatar.position.set(cabin.x, cabin.y + 0.25, cabin.z);
+      this.player.avatar.rotation.y = this.playerCamera.desiredYaw + Math.PI;
+      this.hud.setActionLabel(elevator.moving
+        ? `LIFT ${Math.round(elevator.floorY)} m` : null);
+      this.playerCamera.follow(
+        { x: cabin.x, y: cabin.y + 1.7, z: cabin.z }, delta, false);
+      if (arrived) {
+        this.inElevator = false;
+        this.hud.setActionLabel(null);
+        if (elevator.atTop) {
+          // Step out onto the observation deck walkway.
+          this.player.setPosition(cabin.x + 4.5, cabin.y + 1.1, cabin.z + 4.5);
+        } else {
+          this.player.setPosition(cabin.x + 6, cabin.y + 1.1, cabin.z + 6);
+        }
+        this.player.setEnabled(true);
+        this.sound.blip(990);
+        this.currentState = this.#snapshot();
+        this.prevState = this.currentState;
+      }
+    } else if (this.currentVehicle) {
       const index = this.vehicles.vehicles.indexOf(this.currentVehicle);
       const render = vehicleRenders[index];
       this.player.syncRiding(this.currentVehicle);
@@ -156,7 +193,13 @@ export class Engine {
     } else {
       this.player.setVisualTransform(playerRender);
       const nearby = this.vehicles.nearest(this.player.position);
-      this.hud.setNearbyVehicle(nearby);
+      const elevator = this.world.elevator;
+      if (!nearby && elevator && !elevator.moving
+        && elevator.distanceTo(this.player.position) < 9) {
+        this.hud.setActionLabel(elevator.atTop ? 'LIFT DOWN' : 'ENTER LIFT');
+      } else {
+        this.hud.setNearbyVehicle(nearby);
+      }
       this.playerCamera.follow(
         { x: playerRender.x, y: playerRender.y + 0.82, z: playerRender.z }, delta, false);
     }

@@ -93,6 +93,7 @@ class ArcadeVehicle {
     this.controller.setMaxSlopeClimbAngle(24 * Math.PI / 180);
     this.controller.setMinSlopeSlideAngle(18 * Math.PI / 180);
     this.controller.enableAutostep(0.18, 0.2, true);
+    this.controller.enableSnapToGround(0.5);
     this.visual = kind === 'car' ? createCarVisual() : createBikeVisual();
     this.visual.name = kind === 'car' ? 'PlayerCar' : 'PlayerBike';
     this.scene.add(this.visual);
@@ -114,7 +115,7 @@ class ArcadeVehicle {
     const steerFactor = Math.min(1, Math.abs(this.speed) / 3.2);
     this.yaw -= steering * this.turnRate * steerFactor * dt * (this.speed < 0 ? -1 : 1);
     const forwardX = -Math.sin(this.yaw), forwardZ = -Math.cos(this.yaw);
-    const desired = { x: forwardX * this.speed * dt, y: 0, z: forwardZ * this.speed * dt };
+    const desired = { x: forwardX * this.speed * dt, y: -3 * dt, z: forwardZ * this.speed * dt };
     this.controller.computeColliderMovement(this.collider, desired);
     const corrected = this.controller.computedMovement();
     const p = this.body.translation();
@@ -130,13 +131,13 @@ class ArcadeVehicle {
 
   syncVisual() {
     const p = this.body.translation();
-    this.visual.position.set(p.x, p.y, p.z);
+    this.visual.position.set(p.x, p.y + (this.kind === 'bike' ? 0.36 : 0), p.z);
     this.visual.rotation.y = this.yaw;
   }
 
   /** Place the vehicle visual at an interpolated render transform. */
   setVisualTransform({ x, y, z, yaw }) {
-    this.visual.position.set(x, y, z);
+    this.visual.position.set(x, y + (this.kind === 'bike' ? 0.36 : 0), z);
     this.visual.rotation.y = yaw;
   }
 
