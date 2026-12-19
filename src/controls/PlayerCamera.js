@@ -62,6 +62,7 @@ export class PlayerCamera {
         this.lastPinch = distance;
       } else {
         this.desiredYaw += lookYawDelta(dx);
+        this.manualLookUntil = performance.now() + 2500;
         this.desiredPitch = THREE.MathUtils.clamp(
           this.desiredPitch + lookPitchDelta(dy), -0.35, 0.85);
       }
@@ -86,7 +87,14 @@ export class PlayerCamera {
    * damped target with damped yaw/pitch/position, so physics steps and
    * frame drops never shake the view.
    */
-  follow(target, delta, vehicle = false) {
+  follow(target, delta, vehicle = false, headingYaw = null, speed = 0) {
+    // Driving: camera auto-aligns behind the vehicle when it turns, so
+    // the view swings to the new direction by itself. A manual swipe
+    // pauses auto-align for 2.5 s so the player can still look around.
+    if (vehicle && headingYaw !== null && Math.abs(speed) > 2
+        && performance.now() > (this.manualLookUntil || 0)) {
+      this.desiredYaw = dampAngle(this.desiredYaw, headingYaw, 2.4, delta);
+    }
     const desiredDistance = (vehicle ? 9.2 : 7.2) * this.zoom;
     this.distance = THREE.MathUtils.lerp(
       this.distance, desiredDistance, dampFactor(5, delta));

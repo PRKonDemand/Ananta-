@@ -212,7 +212,8 @@ export class Engine {
         render.x, render.y + this.player.ridingOffset.y, render.z + this.player.ridingOffset.z);
       this.player.avatar.rotation.y = render.yaw;
       this.playerCamera.follow(
-        { x: render.x, y: render.y + 0.85, z: render.z }, delta, true);
+        { x: render.x, y: render.y + 0.85, z: render.z }, delta, true,
+        render.yaw, this.currentVehicle.speed);
     } else {
       this.player.setVisualTransform(playerRender);
       const nearby = this.vehicles.nearest(this.player.position);
