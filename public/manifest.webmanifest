@@ -1,0 +1,9 @@
+{
+  "name": "ANANTA — Open World",
+  "short_name": "ANANTA",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b2235",
+  "theme_color": "#0b2235",
+  "start_url": "."
+}

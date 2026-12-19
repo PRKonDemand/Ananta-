@@ -36,23 +36,39 @@ export function installLandscapeMode(onResize) {
   }
   if (!coarse) return { coarsePointer: false };
 
-  // Automatic landscape: no asking. Try immediately, and again on the
-  // first touch anywhere (fullscreen + orientation lock need a gesture).
-  let attempted = false;
+  // Automatic landscape: no asking, and keep retrying on every touch
+  // until it sticks. Fullscreen + orientation lock need a user gesture
+  // and lock only works in fullscreen on Android Chrome, so: enter
+  // fullscreen first (plain call as fallback — the navigationUI option
+  // rejects on some versions), then lock landscape-primary.
+  let locking = false;
   const requestLandscape = async () => {
-    if (attempted) return;
-    attempted = true;
+    if (locking) return;
+    if (window.innerWidth > window.innerHeight && document.fullscreenElement) return;
+    locking = true;
     try {
       if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+        try {
+          await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        } catch {
+          await document.documentElement.requestFullscreen();
+        }
       }
-    } catch { /* unsupported/denied: rotate overlay fallback */ }
+    } catch { /* fullscreen denied: rotate overlay fallback */ }
     try {
-      await screen.orientation?.lock?.('landscape');
-    } catch { /* unsupported: rotate overlay fallback */ }
+      await screen.orientation?.lock?.('landscape-primary');
+    } catch {
+      try { await screen.orientation?.lock?.('landscape'); } catch { /* fallback */ }
+    }
+    locking = false;
   };
   requestLandscape();
-  window.addEventListener('pointerdown', () => { attempted = false; requestLandscape(); }, { once: true });
+  for (const eventName of ['pointerdown', 'touchend', 'click']) {
+    window.addEventListener(eventName, requestLandscape);
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) requestLandscape();
+  });
 
   return { coarsePointer: true };
 }
