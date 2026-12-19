@@ -359,6 +359,15 @@ export class Engine {
       playerPosition: this.player.position,
     });
     this.world.update(elapsed, delta, worldFocus);
+    this.minimapTime = (this.minimapTime || 0) + delta;
+    if (this.minimapTime > 0.12) {
+      this.minimapTime = 0;
+      const focusPos = this.currentVehicle ? this.currentVehicle.position : this.player.position;
+      this.hud.drawMinimap(focusPos.x, focusPos.z, this.playerCamera.desiredYaw);
+    }
+    for (const vehicle of this.vehicles.vehicles) {
+      if (vehicle.headlight) vehicle.headlight.intensity = (this.world.nightFactor || 0) * 260;
+    }
     this.renderer.render(this.scene, this.camera);
 
     const budgetMs = this.loop.cappedTo45 ? 1000 / 45 : 1000 / 60;

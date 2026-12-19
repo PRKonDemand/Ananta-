@@ -53,9 +53,9 @@ export class DayNight {
     }
     // Windows and landmark glass glow warm at night.
     for (const glow of this.glowMaterials) {
-      glow.material.emissiveIntensity = glow.baseIntensity + this.nightFactor * 1.5;
+      glow.material.emissiveIntensity = glow.baseIntensity + this.nightFactor * 0.5;
       glow.material.emissive.copy(glow.baseColor)
-        .lerp(this.tmp.setHex(0xffb45e), this.nightFactor * 0.55);
+        .lerp(this.tmp.setHex(0xffb45e), this.nightFactor * 0.28);
     }
     return this.nightFactor;
   }
