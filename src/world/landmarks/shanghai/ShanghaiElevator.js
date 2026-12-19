@@ -106,6 +106,11 @@ export class ShanghaiElevator {
     return false;
   }
 
+  /** Place cabin visual at an interpolated render height (physics floorY unchanged). */
+  setRenderY(y) {
+    this.cabin.position.set(ELEVATOR.cabinX, y, ELEVATOR.cabinZ);
+  }
+
   #syncCabin() {
     this.cabin.position.set(ELEVATOR.cabinX, this.floorY, ELEVATOR.cabinZ);
   }

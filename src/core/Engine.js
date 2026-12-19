@@ -101,6 +101,7 @@ export class Engine {
     const p = this.player.position;
     return {
       player: { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw },
+      elevatorY: this.world?.elevator?.floorY ?? 0,
       vehicles: this.vehicles.vehicles.map((vehicle) => {
         const v = vehicle.position;
         const q = vehicle.quaternion ?? { x: 0, y: Math.sin(vehicle.yaw / 2), z: 0, w: Math.cos(vehicle.yaw / 2) };
@@ -126,7 +127,11 @@ export class Engine {
     let steps = 0;
     while (this.physicsAccumulator >= STEP && steps < 6) {
       this.prevState = this.currentState;
-      if (this.currentVehicle) {
+      if (this.inElevator) {
+        // Lift physics runs on the same fixed 60 Hz step as everything
+        // else; the cabin visual is interpolated between steps below.
+        if (this.world.elevator.update(STEP)) this.elevatorArrived = true;
+      } else if (this.currentVehicle) {
         this.currentVehicle.update(input, STEP, this.hud.speedMultiplier);
       } else {
         this.player.update(input, STEP, this.hud.speedMultiplier, this.playerCamera.desiredYaw);
@@ -159,8 +164,15 @@ export class Engine {
 
     if (this.inElevator) {
       const elevator = this.world.elevator;
-      const arrived = elevator.update(delta);
-      const cabin = elevator.position;
+      const arrived = !!this.elevatorArrived;
+      this.elevatorArrived = false;
+      // Interpolated cabin height between fixed physics steps: no jitter
+      // at any display refresh rate. Camera follows this smoothed target
+      // through its own damping, separated from physics.
+      const renderY = this.prevState.elevatorY
+        + (this.currentState.elevatorY - this.prevState.elevatorY) * alpha;
+      elevator.setRenderY(renderY);
+      const cabin = { ...elevator.position, y: renderY };
       this.player.avatar.position.set(cabin.x, cabin.y + 0.25, cabin.z);
       this.player.avatar.rotation.y = this.playerCamera.desiredYaw + Math.PI;
       this.hud.setActionLabel(elevator.moving
