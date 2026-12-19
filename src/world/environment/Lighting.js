@@ -13,10 +13,12 @@ export function createLighting() {
     && (window.matchMedia?.('(pointer: coarse)').matches ?? false);
   const shadowSize = coarse ? 1024 : 2048;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
-  sun.shadow.camera.left = -680;
-  sun.shadow.camera.right = 680;
-  sun.shadow.camera.top = 680;
-  sun.shadow.camera.bottom = -680;
+  // Tight shadow frustum that follows the player (see updateSunShadow):
+  // far sharper and cheaper than covering the whole 2000 m island.
+  sun.shadow.camera.left = -130;
+  sun.shadow.camera.right = 130;
+  sun.shadow.camera.top = 130;
+  sun.shadow.camera.bottom = -130;
   sun.shadow.camera.near = 50;
   sun.shadow.camera.far = 2200;
   sun.shadow.bias = -0.00035;
@@ -24,5 +26,19 @@ export function createLighting() {
   sun.shadow.radius = 3;
   group.add(sun);
   group.add(sun.target);
+  group.userData.sun = sun;
   return group;
+}
+
+/** Move the sun shadow frustum with the player, snapped to shadow texels. */
+export function updateSunShadow(lighting, target) {
+  const sun = lighting?.userData?.sun;
+  if (!sun || !target) return;
+  const texel = 260 / sun.shadow.mapSize.x;
+  const snap = (v) => Math.round(v / texel) * texel;
+  const x = snap(target.x);
+  const z = snap(target.z);
+  sun.position.set(x + 650, 900, z + 480);
+  sun.target.position.set(x, 0, z);
+  sun.target.updateMatrixWorld();
 }

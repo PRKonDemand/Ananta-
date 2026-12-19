@@ -51,6 +51,9 @@ export class Engine {
 
     this.currentState = this.#snapshot();
     this.prevState = this.currentState;
+    // Precompile shaders during load so first-appear hitches never
+    // interrupt movement later.
+    this.renderer.compileAsync?.(this.scene, this.camera).catch(() => {});
     installLandscapeMode(() => resizeRenderer(this.renderer, this.camera));
     this.loop.start();
     return this;
@@ -141,6 +144,7 @@ export class Engine {
       } else {
         this.player.update(input, STEP, this.hud.speedMultiplier, this.playerCamera.desiredYaw);
       }
+      this.world.traffic?.update(STEP);
       this.physics.stepFixed(1);
       this.currentState = this.#snapshot();
       this.physicsAccumulator -= STEP;
@@ -258,7 +262,7 @@ export class Engine {
       this.sound.update({ inVehicle: false, speed: 0, lateralSlip: 0 });
     }
 
-    this.world.update(elapsed, delta);
+    this.world.update(elapsed, delta, this.player.position);
     this.renderer.render(this.scene, this.camera);
 
     this.#fpsFrames++;

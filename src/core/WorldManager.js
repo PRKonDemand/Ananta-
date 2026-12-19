@@ -6,7 +6,7 @@ import { createBuildings } from '../world/buildings/Buildings.js';
 import { createBuildingColliders } from '../world/buildings/BuildingColliders.js';
 import { Water } from '../world/waterways/Water.js';
 import { createSky } from '../world/environment/Sky.js';
-import { createLighting } from '../world/environment/Lighting.js';
+import { createLighting, updateSunShadow } from '../world/environment/Lighting.js';
 import { LandmarkManager } from '../world/landmarks/LandmarkManager.js';
 import { createSecondIslandMesh, createSecondIslandCollider } from '../world/second-island/SecondIsland.js';
 import { createTowerBridge, createTowerBridgeColliders } from '../world/second-island/TowerBridge.js';
@@ -26,13 +26,15 @@ export class WorldManager {
   }
   build() {
     this.scene.add(createSky());
-    this.scene.add(createLighting());
+    this.lighting = createLighting();
+    this.scene.add(this.lighting);
     this.scene.add(createIslandMesh());
     this.colliders.push(createIslandCollider(this.physics).collider);
     this.scene.add(createRoadMeshes());
     this.colliders.push(...createRoadColliders(this.physics));
     this.scene.add(createBuildings());
-    this.colliders.push(...createBuildingColliders(this.physics));
+    this.buildingColliders = createBuildingColliders(this.physics);
+    this.colliders.push(...this.buildingColliders);
     this.landmarks = new LandmarkManager(this.scene, this.physics).build([1, 2]);
     this.colliders.push(...this.landmarks.colliders);
     this.scene.add(createSecondIslandMesh());
@@ -48,9 +50,20 @@ export class WorldManager {
     this.physics.stepFixed(1);
     return this;
   }
-  update(elapsedSeconds, delta = 0) {
+  update(elapsedSeconds, delta = 0, focus = null) {
     this.water?.update(elapsedSeconds);
-    this.traffic?.update(delta);
+    updateSunShadow(this.lighting, focus);
+    // Once a second, sleep far building colliders so the physics
+    // broadphase only tracks what can actually be hit.
+    this.colliderCheckTime = (this.colliderCheckTime || 0) + delta;
+    if (focus && this.colliderCheckTime > 1 && this.buildingColliders) {
+      this.colliderCheckTime = 0;
+      for (const collider of this.buildingColliders) {
+        const t = collider.translation();
+        const near = Math.hypot(t.x - focus.x, t.z - focus.z) < 420;
+        if (collider.isEnabled() !== near) collider.setEnabled(near);
+      }
+    }
     this.landmarks?.update(elapsedSeconds);
   }
 }

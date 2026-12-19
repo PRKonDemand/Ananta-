@@ -96,25 +96,29 @@ export class PlayerCamera {
     this.pitch += (this.desiredPitch - this.pitch) * dampFactor(14, delta);
 
     // Damped target: snap only on teleports, otherwise glide.
+    // Pooled temp vectors: zero allocation in the frame loop (GC pauses
+    // are a classic source of movement hitches).
     if (!this.smoothedTarget) {
       this.smoothedTarget = new THREE.Vector3(target.x, target.y, target.z);
-    } else if (this.smoothedTarget.distanceTo(
-      new THREE.Vector3(target.x, target.y, target.z)) > 25) {
-      this.smoothedTarget.set(target.x, target.y, target.z);
+      this.tempTarget = new THREE.Vector3();
+      this.tempDesired = new THREE.Vector3();
+    }
+    this.tempTarget.set(target.x, target.y, target.z);
+    if (this.smoothedTarget.distanceTo(this.tempTarget) > 25) {
+      this.smoothedTarget.copy(this.tempTarget);
     } else {
-      this.smoothedTarget.lerp(
-        new THREE.Vector3(target.x, target.y, target.z), dampFactor(10, delta));
+      this.smoothedTarget.lerp(this.tempTarget, dampFactor(10, delta));
     }
     this.target.copy(this.smoothedTarget);
 
     const horizontal = Math.cos(this.pitch) * this.distance;
     const height = Math.sin(this.pitch) * this.distance + 0.35;
-    const desired = new THREE.Vector3(
+    this.tempDesired.set(
       this.target.x + Math.sin(this.yaw) * horizontal,
       this.target.y + height,
       this.target.z + Math.cos(this.yaw) * horizontal,
     );
-    this.camera.position.lerp(desired, dampFactor(8, delta));
+    this.camera.position.lerp(this.tempDesired, dampFactor(8, delta));
     this.camera.lookAt(this.target);
   }
 }
