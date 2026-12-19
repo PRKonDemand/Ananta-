@@ -21,36 +21,17 @@ const LOOPS = [
 ];
 const CAR_COLORS = [0xd61f2c, 0x1f6fd6, 0xf2f4f6, 0x14181d, 0xf0b429, 0x1faa59, 0x8e44ad, 0xe67e22];
 
-function createTrafficCar(color) {
-  const group = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.3 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x10161d, metalness: 0.4, roughness: 0.15 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 4.2), paint);
-  body.position.y = 0.55;
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 2.0), glass);
-  cabin.position.set(0, 1.05, 0.1);
-  group.add(body, cabin);
-  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14);
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.95 });
-  for (const dx of [-0.85, 0.85]) for (const dz of [-1.35, 1.35]) {
-    const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(dx, 0.36, dz);
-    group.add(wheel);
-  }
-  for (const dx of [-0.6, 0.6]) {
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.06),
-      new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
-    head.position.set(dx, 0.62, -2.12);
-    group.add(head);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.06),
-      new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
-    tail.position.set(dx, 0.66, 2.12);
-    group.add(tail);
-  }
-  group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return group;
-}
+const TRAFFIC_PARTS = [
+  // [geometry, materialKey, localPos, localRotZ]
+  [() => new THREE.BoxGeometry(1.9, 0.55, 4.2), 'paint', [0, 0.55, 0], 0],
+  [() => new THREE.BoxGeometry(1.6, 0.55, 2.0), 'glass', [0, 1.05, 0.1], 0],
+  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12), 'wheel', [-0.85, 0.36, -1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12), 'wheel', [0.85, 0.36, -1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12), 'wheel', [-0.85, 0.36, 1.35], Math.PI / 2],
+  [() => new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12), 'wheel', [0.85, 0.36, 1.35], Math.PI / 2],
+  [() => new THREE.BoxGeometry(1.5, 0.14, 0.06), 'head', [0, 0.62, -2.12], 0],
+  [() => new THREE.BoxGeometry(1.5, 0.12, 0.06), 'tail', [0, 0.66, 2.12], 0],
+];
 
 export class Traffic {
   constructor(scene) {
@@ -64,18 +45,44 @@ export class Traffic {
     LOOPS.forEach((loop, loopIndex) => {
       const count = 4;
       for (let i = 0; i < count; i++) {
-        const visual = createTrafficCar(CAR_COLORS[colorIndex++ % CAR_COLORS.length]);
-        this.group.add(visual);
         this.cars.push({
-          visual,
+          color: CAR_COLORS[colorIndex++ % CAR_COLORS.length],
           loop: loop.points,
           segment: i % loop.points.length,
           t: (i / count + loopIndex * 0.13) % 1,
           speed: 0,
           cruise: 9 + (colorIndex % 4) * 1.6,
+          visual: { position: new THREE.Vector3(), rotation: { y: 0 } },
         });
       }
     });
+    // One InstancedMesh per part across all traffic cars.
+    const materials = {
+      paint: new THREE.MeshStandardMaterial({ metalness: 0.55, roughness: 0.3 }),
+      glass: new THREE.MeshStandardMaterial({ color: 0x10161d, metalness: 0.4, roughness: 0.15 }),
+      wheel: new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.95 }),
+      head: new THREE.MeshBasicMaterial({ color: 0xfff3c4 }),
+      tail: new THREE.MeshBasicMaterial({ color: 0xff2a2a }),
+    };
+    this.partMeshes = TRAFFIC_PARTS.map(([makeGeo, matKey]) => {
+      const mesh = new THREE.InstancedMesh(makeGeo(), materials[matKey], this.cars.length);
+      mesh.castShadow = true;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.group.add(mesh);
+      return mesh;
+    });
+    const color = new THREE.Color();
+    this.cars.forEach((car, i) => {
+      this.partMeshes[0].setColorAt(i, color.setHex(car.color));
+    });
+    if (this.partMeshes[0].instanceColor) {
+      this.partMeshes[0].instanceColor.needsUpdate = true;
+    }
+    this.tempMatrix = new THREE.Matrix4();
+    this.tempQuat = new THREE.Quaternion();
+    this.tempEuler = new THREE.Euler();
+    this.tempPos = new THREE.Vector3();
+    this.tempScale = new THREE.Vector3(1, 1, 1);
     scene.add(this.group);
     this.#syncCars();
   }
@@ -184,10 +191,26 @@ export class Traffic {
   }
 
   #syncCars() {
-    for (const car of this.cars) {
+    this.cars.forEach((car, i) => {
       const pos = this.#carPosition(car);
+      const yaw = Math.atan2(-pos.dirX, -pos.dirZ);
       car.visual.position.set(pos.x, 3.06, pos.z);
-      car.visual.rotation.y = Math.atan2(-pos.dirX, -pos.dirZ);
-    }
+      car.visual.rotation.y = yaw;
+      const cos = Math.cos(yaw);
+      const sin = Math.sin(yaw);
+      TRAFFIC_PARTS.forEach(([, , local, rotZ], partIndex) => {
+        const [lx, ly, lz] = local;
+        this.tempPos.set(
+          pos.x + lx * cos + lz * sin,
+          3.06 + ly,
+          pos.z - lx * sin + lz * cos,
+        );
+        this.tempEuler.set(0, yaw, rotZ, 'YXZ');
+        this.tempQuat.setFromEuler(this.tempEuler);
+        this.tempMatrix.compose(this.tempPos, this.tempQuat, this.tempScale);
+        this.partMeshes[partIndex].setMatrixAt(i, this.tempMatrix);
+      });
+    });
+    for (const mesh of this.partMeshes) mesh.instanceMatrix.needsUpdate = true;
   }
 }
