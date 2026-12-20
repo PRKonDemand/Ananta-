@@ -47,17 +47,17 @@ function createWheelVisual(side) {
   tire.rotation.z = Math.PI / 2;
   const rim = new THREE.Mesh(
     new THREE.CylinderGeometry(0.22, 0.22, WHEEL_VISUAL.tyreWidth + 0.02, 20),
-    new THREE.MeshStandardMaterial({ color: 0xd7dee6, metalness: 0.85, roughness: 0.22 }));
+    new THREE.MeshStandardMaterial({ color: 0x14171b, metalness: 0.7, roughness: 0.35 }));
   rim.rotation.z = Math.PI / 2;
   spin.add(tire, rim);
   // Five spokes + hub on the outer face.
   const spokeMaterial = new THREE.MeshStandardMaterial({
-    color: 0x39424c, metalness: 0.8, roughness: 0.3,
+    color: 0x0c0e11, metalness: 0.75, roughness: 0.3,
   });
-  for (let i = 0; i < 5; i++) {
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 0.09), spokeMaterial);
+  for (let i = 0; i < 10; i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.045), spokeMaterial);
     spoke.position.x = side * (WHEEL_VISUAL.tyreWidth / 2 + 0.015);
-    spoke.rotation.x = (i / 5) * Math.PI * 2;
+    spoke.rotation.x = (i / 10) * Math.PI * 2;
     spin.add(spoke);
   }
   const hub = new THREE.Mesh(
@@ -71,7 +71,7 @@ function createWheelVisual(side) {
 }
 
 export const CAR_STYLES = {
-  sports: { color: 0x0f6fd6, bodyH: 0.5, cabinH: 0.55, spoiler: true, name: 'Sports' },
+  sports: { color: 0xf0441e, bodyH: 0.5, cabinH: 0.55, spoiler: true, name: 'Sports' },
   supercar: { color: 0xd61f2c, bodyH: 0.42, cabinH: 0.45, spoiler: true, name: 'Supercar' },
   sedan: { color: 0x14181d, bodyH: 0.58, cabinH: 0.62, spoiler: false, name: 'Sedan' },
   suv: { color: 0xf2f4f6, bodyH: 0.78, cabinH: 0.8, spoiler: false, name: 'SUV' },
@@ -90,13 +90,19 @@ function createCarVisual(styleName = 'sports') {
   // Low, wide sports body: main shell, nose wedge, cabin, spoiler.
   const body = new THREE.Mesh(new THREE.BoxGeometry(WHEEL_VISUAL.bodyHalfWidth * 2, style.bodyH, 4.3), paint);
   body.position.y = 0.14;
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.34, 0.9), paint);
-  nose.position.set(0, -0.02, -2.2);
-  nose.rotation.x = 0.16;
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, style.cabinH, 2.0), glass);
-  cabin.position.set(0, 0.55, 0.15);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 1.7), paint);
-  roof.position.set(0, 0.86, 0.2);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.3, 1.5), paint);
+  nose.position.set(0, -0.04, -2.05);
+  nose.rotation.x = 0.1;
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.1, 1.7), paint);
+  hood.position.set(0, 0.3, -1.55);
+  hood.rotation.x = 0.05;
+  root.add(hood);
+  // Black soft-top convertible roof, cabin set back for a long-hood GT stance.
+  const softTopMat = new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.95 });
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, style.cabinH, 1.7), softTopMat);
+  cabin.position.set(0, 0.55, 0.55);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.09, 1.45), softTopMat);
+  roof.position.set(0, 0.87, 0.6);
   const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.07, 0.42), dark);
   spoiler.position.set(0, 0.72, 2.05);
   spoiler.rotation.x = -0.18;
@@ -122,11 +128,11 @@ function createCarVisual(styleName = 'sports') {
   // Modern EV detailing: sloped windshield, glass canopy slope at rear,
   // front splitter + grille, side skirts, mirrors, diffuser, exhausts.
   const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.85), glass);
-  windshield.position.set(0, 0.52, -0.95);
+  windshield.position.set(0, 0.54, -0.42);
   windshield.rotation.x = 0.62;
   root.add(windshield);
   const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.8), glass);
-  rearGlass.position.set(0, 0.55, 1.25);
+  rearGlass.position.set(0, 0.56, 1.5);
   rearGlass.rotation.x = -0.55;
   root.add(rearGlass);
   const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.09, 0.55), dark);
@@ -160,6 +166,13 @@ function createCarVisual(styleName = 'sports') {
     exhaust.rotation.x = Math.PI / 2;
     exhaust.position.set(side * 0.62, -0.2, 2.32);
     root.add(exhaust);
+    const vent = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.55), dark);
+    vent.position.set(side * 0.985, 0.12, -0.72);
+    root.add(vent);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.045, 1.65),
+      new THREE.MeshStandardMaterial({ color: 0xe8edf2, metalness: 0.95, roughness: 0.18 }));
+    trim.position.set(side * 0.77, 0.82, 0.58);
+    root.add(trim);
     const drl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.05),
       new THREE.MeshBasicMaterial({ color: 0xbfeaff }));
     drl.position.set(side * 0.88, 0.02, -2.6);
