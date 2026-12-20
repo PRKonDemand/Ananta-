@@ -364,6 +364,9 @@ export class Engine {
       this.minimapTime = 0;
       const focusPos = this.currentVehicle ? this.currentVehicle.position : this.player.position;
       this.hud.drawMinimap(focusPos.x, focusPos.z, this.playerCamera.desiredYaw);
+      if (this.currentVehicle?.kind === 'car') {
+        this.hud.drawSpeedometer(this.currentVehicle.speed, this.currentVehicle.gear, this.currentVehicle.rpm);
+      }
     }
     for (const vehicle of this.vehicles.vehicles) {
       if (vehicle.headlight) vehicle.headlight.intensity = (this.world.nightFactor || 0) * 260;

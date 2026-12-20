@@ -165,11 +165,11 @@ export class VehicleManager {
       new DynamicCar(scene, physics, 360, -140, 0, 'supercar'),
       new DynamicCar(scene, physics, 30, 190, Math.PI, 'sedan'),
       new DynamicCar(scene, physics, 380, 4, -Math.PI / 2, 'suv'),
-      // 4 bikes in different areas
-      new ArcadeVehicle(scene, physics, 'bike', -3.8, -123, 0, 0xc73d32),
-      new ArcadeVehicle(scene, physics, 'bike', -30, -30, Math.PI / 4, 0x1f6fd6),
-      new ArcadeVehicle(scene, physics, 'bike', 360, 140, 0, 0x1faa59),
-      new ArcadeVehicle(scene, physics, 'bike', 1010, -8, -Math.PI / 2, 0xf07d18),
+      // 4 more cars where bikes used to be (bikes removed)
+      new DynamicCar(scene, physics, -30, -30, Math.PI / 4, 'supercar'),
+      new DynamicCar(scene, physics, 360, 140, 0, 'sports'),
+      new DynamicCar(scene, physics, 1010, -8, -Math.PI / 2, 'suv'),
+      new DynamicCar(scene, physics, -260, 30, 0, 'sedan'),
     ];
   }
   nearest(position, maxDistance = 6.5) {

@@ -19,6 +19,7 @@ export class Hud {
       <div class="game-brand">ANANTA <span>OPEN WORLD</span></div>
       <div class="game-stats" data-stats>Loading world…</div>
       <canvas class="minimap" data-minimap width="132" height="132"></canvas>
+      <canvas class="speedometer" data-speedometer width="170" height="170" hidden></canvas>
       <div class="move-stick" data-stick aria-label="Movement joystick">
         <div class="stick-ring"></div><div class="stick-knob" data-knob></div>
         <span class="stick-caption">MOVE</span>
@@ -53,6 +54,7 @@ export class Hud {
     document.body.appendChild(this.root);
     this.stats = this.root.querySelector('[data-stats]');
     this.minimap = this.root.querySelector('[data-minimap]');
+    this.speedometer = this.root.querySelector('[data-speedometer]');
     this.knob = this.root.querySelector('[data-knob]');
     this.stick = this.root.querySelector('[data-stick]');
     this.actionButton = this.root.querySelector('[data-action]');
@@ -203,6 +205,7 @@ export class Hud {
     this.actionButton.hidden = true;
     this.vehicleControls.classList.toggle('visible', this.vehicleMode);
     this.steerControls?.classList.toggle('visible', this.vehicleMode);
+    if (!this.vehicleMode) this.hideSpeedometer();
     this.stick.style.display = this.vehicleMode ? 'none' : '';
     this.jumpButton.hidden = this.vehicleMode;
     this.runButton.hidden = this.vehicleMode;
@@ -246,6 +249,55 @@ export class Hud {
     ctx.fillStyle = '#f3e9d2'; ctx.font = 'bold 10px Georgia';
     ctx.textAlign = 'center'; ctx.fillText('N', C, 13);
   }
+
+  /** Racing speedometer: dial, needle, km/h, gear, RPM arc. */
+  drawSpeedometer(speedMs, gear, rpm) {
+    const canvas = this.speedometer;
+    if (!canvas) return;
+    canvas.hidden = false;
+    const ctx = canvas.getContext('2d');
+    const S = 170, C = S / 2;
+    const kmh = Math.abs(speedMs) * 3.6;
+    ctx.clearRect(0, 0, S, S);
+    ctx.beginPath(); ctx.arc(C, C, C - 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(8,18,30,0.82)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(201,168,106,0.95)'; ctx.lineWidth = 2; ctx.stroke();
+    const start = Math.PI * 0.75, sweep = Math.PI * 1.5;
+    // RPM arc
+    const rpmFrac = Math.min(1, Math.max(0, (rpm - 900) / 6200));
+    ctx.beginPath();
+    ctx.arc(C, C, C - 14, start, start + sweep * rpmFrac);
+    ctx.strokeStyle = rpmFrac > 0.82 ? '#ff4757' : '#37c8e8';
+    ctx.lineWidth = 5; ctx.stroke();
+    // Ticks + numbers
+    ctx.fillStyle = '#dfe9f2'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let v = 0; v <= 240; v += 20) {
+      const a = start + sweep * (v / 240);
+      const r1 = C - 24, r2 = C - (v % 40 === 0 ? 34 : 29);
+      ctx.strokeStyle = 'rgba(223,233,242,0.8)'; ctx.lineWidth = v % 40 === 0 ? 2.5 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(C + Math.cos(a) * r1, C + Math.sin(a) * r1);
+      ctx.lineTo(C + Math.cos(a) * r2, C + Math.sin(a) * r2);
+      ctx.stroke();
+      if (v % 40 === 0) ctx.fillText(String(v), C + Math.cos(a) * (C - 46), C + Math.sin(a) * (C - 46));
+    }
+    // Needle
+    const na = start + sweep * Math.min(1, kmh / 240);
+    ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(C, C);
+    ctx.lineTo(C + Math.cos(na) * (C - 30), C + Math.sin(na) * (C - 30)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(C, C, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#f3e9d2'; ctx.fill();
+    // Digital readouts
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 30px system-ui';
+    ctx.fillText(String(Math.round(kmh)), C, C + 34);
+    ctx.font = '700 10px system-ui'; ctx.fillStyle = '#9fc5d7';
+    ctx.fillText('km/h', C, C + 52);
+    ctx.font = '900 17px Georgia'; ctx.fillStyle = '#e8cf9a';
+    ctx.fillText(gear === 0 ? 'N' : gear < 0 ? 'R' : String(gear), C, C - 30);
+  }
+
+  hideSpeedometer() { if (this.speedometer) this.speedometer.hidden = true; }
 
   setStats({ fps, bodies, colliders }) {
     this.stats.textContent = `${fps} FPS · ${bodies} bodies · ${colliders} colliders`;
