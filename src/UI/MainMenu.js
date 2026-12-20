@@ -12,32 +12,20 @@ export class MainMenu {
     this.root.innerHTML = `
       <div class="menu-vignette"></div>
       <div class="menu-particles" aria-hidden="true">${'<i></i>'.repeat(26)}</div>
-      <div class="menu-content racing-menu">
-        <div class="menu-topbar">
-          <span class="menu-home">HOME</span>
-          <h1 class="menu-title-small">ANANTA</h1>
-          <span class="menu-currency"><b class="cash">2000</b><b class="coin">20</b><i>+</i></span>
-        </div>
-        <div class="menu-card menu-events">
-          <span class="menu-tag">UNLOCK NOW</span>
-          <strong>EVENTS ARE<br>AVAILABLE</strong>
-          <small>Shanghai · Tokyo · Tower Bridge</small>
-        </div>
-        <div class="menu-card menu-reward">
-          <span class="menu-chip">NEXT REWARD</span>
-          <strong>20/100</strong><em>7</em>
-        </div>
-        <div class="menu-card menu-daily">
-          <small>WATCH VIDEO</small>
-          <strong>EARN <b>100</b> BUCKS</strong>
-          <span>DAILY REWARD</span>
-        </div>
-        <button class="menu-card menu-garage" data-settings>
-          <strong>GARAGE</strong><span>SETTINGS &gt;&gt;</span>
-        </button>
-        <button class="menu-card menu-drive" data-play>
-          <strong>DRIVE NOW!</strong><span>&gt;&gt;</span>
-        </button>
+      <div class="menu-content">
+        <div class="menu-rule"><span class="menu-diamond"></span></div>
+        <h1 class="menu-title">ANANTA</h1>
+        <p class="menu-subtitle">A PHYSICS-FIRST OPEN WORLD</p>
+        <div class="menu-rule"><span class="menu-diamond"></span></div>
+        <nav class="menu-buttons">
+          <button class="menu-button menu-play" data-play>
+            <span class="menu-button-diamond"></span>PLAY
+          </button>
+          <button class="menu-button" data-settings>
+            <span class="menu-button-diamond"></span>SETTINGS
+          </button>
+        </nav>
+        <p class="menu-places">Shanghai &nbsp;·&nbsp; Tokyo &nbsp;·&nbsp; Tower Bridge &nbsp;·&nbsp; Green Island</p>
       </div>
       <div class="menu-settings" data-settings-panel hidden>
         <h2>SETTINGS</h2>

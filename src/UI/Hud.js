@@ -260,14 +260,14 @@ export class Hud {
     const kmh = Math.abs(speedMs) * 3.6;
     ctx.clearRect(0, 0, S, S);
     ctx.beginPath(); ctx.arc(C, C, C - 3, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(8,18,30,0.82)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(201,168,106,0.95)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(5,7,8,0.85)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2; ctx.stroke();
     const start = Math.PI * 0.75, sweep = Math.PI * 1.5;
     // RPM arc
     const rpmFrac = Math.min(1, Math.max(0, (rpm - 900) / 6200));
     ctx.beginPath();
     ctx.arc(C, C, C - 14, start, start + sweep * rpmFrac);
-    ctx.strokeStyle = rpmFrac > 0.82 ? '#ff4757' : '#37c8e8';
+    ctx.strokeStyle = rpmFrac > 0.82 ? '#ff2a2a' : '#ffc400';
     ctx.lineWidth = 5; ctx.stroke();
     // Ticks + numbers
     ctx.fillStyle = '#dfe9f2'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -289,11 +289,11 @@ export class Hud {
     ctx.beginPath(); ctx.arc(C, C, 7, 0, Math.PI * 2);
     ctx.fillStyle = '#f3e9d2'; ctx.fill();
     // Digital readouts
-    ctx.fillStyle = '#ffffff'; ctx.font = '900 30px system-ui';
+    ctx.fillStyle = '#ffffff'; ctx.font = 'italic 900 32px Arial';
     ctx.fillText(String(Math.round(kmh)), C, C + 34);
-    ctx.font = '700 10px system-ui'; ctx.fillStyle = '#9fc5d7';
-    ctx.fillText('km/h', C, C + 52);
-    ctx.font = '900 17px Georgia'; ctx.fillStyle = '#e8cf9a';
+    ctx.font = '700 10px system-ui'; ctx.fillStyle = '#19b7e8';
+    ctx.fillText('KM/H', C, C + 52);
+    ctx.font = 'italic 900 19px Arial'; ctx.fillStyle = '#ffc400';
     ctx.fillText(gear === 0 ? 'N' : gear < 0 ? 'R' : String(gear), C, C - 30);
   }
 
