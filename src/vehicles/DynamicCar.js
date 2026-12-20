@@ -119,6 +119,52 @@ function createCarVisual(styleName = 'sports') {
     new THREE.MeshBasicMaterial({ color: 0x9fe8ff }));
   lightBar.position.set(0, 0.2, -2.64);
   root.add(lightBar);
+  // Modern EV detailing: sloped windshield, glass canopy slope at rear,
+  // front splitter + grille, side skirts, mirrors, diffuser, exhausts.
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.85), glass);
+  windshield.position.set(0, 0.52, -0.95);
+  windshield.rotation.x = 0.62;
+  root.add(windshield);
+  const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.8), glass);
+  rearGlass.position.set(0, 0.55, 1.25);
+  rearGlass.rotation.x = -0.55;
+  root.add(rearGlass);
+  const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.09, 0.55), dark);
+  splitter.position.set(0, -0.28, -2.45);
+  root.add(splitter);
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.2, 0.06), dark);
+  grille.position.set(0, -0.08, -2.63);
+  root.add(grille);
+  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.16, 0.3), dark);
+  diffuser.position.set(0, -0.22, 2.18);
+  root.add(diffuser);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.34), paint);
+  fin.position.set(0, 0.96, 0.85);
+  root.add(fin);
+  for (const side of [-1, 1]) {
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 2.5), dark);
+    skirt.position.set(side * 0.99, -0.24, 0);
+    root.add(skirt);
+    const crease = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 2.9),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.9, roughness: 0.25 }));
+    crease.position.set(side * 0.985, 0.28, 0);
+    root.add(crease);
+    const mirrorArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.05), dark);
+    mirrorArm.position.set(side * 0.92, 0.62, -0.72);
+    root.add(mirrorArm);
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.16, 0.26), paint);
+    mirror.position.set(side * 1.05, 0.64, -0.72);
+    root.add(mirror);
+    const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.18, 12),
+      new THREE.MeshStandardMaterial({ color: 0xc7ced6, metalness: 0.95, roughness: 0.2 }));
+    exhaust.rotation.x = Math.PI / 2;
+    exhaust.position.set(side * 0.62, -0.2, 2.32);
+    root.add(exhaust);
+    const drl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.05),
+      new THREE.MeshBasicMaterial({ color: 0xbfeaff }));
+    drl.position.set(side * 0.88, 0.02, -2.6);
+    root.add(drl);
+  }
   // Dark wheel-arch flares frame each tyre so it reads as a wheel well,
   // not a black blob under the body.
   for (const wheel of WHEEL_LOCAL) {
