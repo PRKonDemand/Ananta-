@@ -103,7 +103,7 @@ function createCarVisual(styleName = 'sports') {
   const style = CAR_STYLES[styleName] ?? CAR_STYLES.sports;
   const root = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({
-    color: style.color, metalness: 0.65, roughness: 0.22,
+    color: style.color, metalness: 0.55, roughness: 0.14, envMapIntensity: 1.4,
   });
   const glass = new THREE.MeshStandardMaterial({
     color: 0x10161d, metalness: 0.4, roughness: 0.12,
@@ -180,6 +180,14 @@ function createCarVisual(styleName = 'sports') {
     const vent = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.55), dark);
     vent.position.set(side * 0.985, 0.12, -0.72);
     root.add(vent);
+    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), dark);
+    handle.scale.set(0.35, 0.45, 1.6);
+    handle.position.set(side * 0.99, 0.3, 0.75);
+    root.add(handle);
+    const intake = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), dark);
+    intake.scale.set(0.3, 0.75, 1.5);
+    intake.position.set(side * 0.97, 0.02, 1.05);
+    root.add(intake);
     const trim = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.045, 1.65),
       new THREE.MeshStandardMaterial({ color: 0xe8edf2, metalness: 0.95, roughness: 0.18 }));
     trim.position.set(side * 0.77, 0.82, 0.58);
@@ -290,7 +298,7 @@ export class DynamicCar {
     // Steering: smoothed, speed-sensitive angle.
     const steerInput = THREE.MathUtils.clamp(input.moveX || 0, -1, 1);
     const targetSteer = -steerInput * maxSteerAtSpeed(speed);
-    this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, dt * 8);
+    this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, dt * 13);
 
     // Throttle / brake / reverse.
     let throttle = input.accelerator ? 1 : Math.max(0, input.moveY || 0);
