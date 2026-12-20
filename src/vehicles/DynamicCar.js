@@ -70,6 +70,28 @@ function createWheelVisual(side) {
   return group;
 }
 
+
+/** Curved car shell: smooth side profile extruded across the width with
+ *  bevelled edges, so no corner reads as a square box. */
+function curvedShell(points, width, material) {
+  const shape = new THREE.Shape();
+  shape.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i];
+    const [nx, ny] = points[i + 1];
+    shape.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+  }
+  shape.lineTo(points[points.length - 1][0], points[points.length - 1][1]);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: width - 0.24, bevelEnabled: true, bevelThickness: 0.12,
+    bevelSize: 0.11, bevelSegments: 4, curveSegments: 24,
+  });
+  geo.translate(0, 0, -(width - 0.24) / 2);
+  geo.rotateY(Math.PI / 2);
+  return new THREE.Mesh(geo, material);
+}
+
 export const CAR_STYLES = {
   sports: { color: 0xf0441e, bodyH: 0.5, cabinH: 0.55, spoiler: true, name: 'Sports' },
   supercar: { color: 0xd61f2c, bodyH: 0.42, cabinH: 0.45, spoiler: true, name: 'Supercar' },
@@ -87,59 +109,48 @@ function createCarVisual(styleName = 'sports') {
     color: 0x10161d, metalness: 0.4, roughness: 0.12,
   });
   const dark = new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.8 });
-  // Low, wide sports body: main shell, nose wedge, cabin, spoiler.
-  const body = new THREE.Mesh(new THREE.BoxGeometry(WHEEL_VISUAL.bodyHalfWidth * 2, style.bodyH, 4.3), paint);
-  body.position.y = 0.14;
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.3, 1.5), paint);
-  nose.position.set(0, -0.04, -2.05);
-  nose.rotation.x = 0.1;
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.1, 1.7), paint);
-  hood.position.set(0, 0.3, -1.55);
-  hood.rotation.x = 0.05;
-  root.add(hood);
-  // Black soft-top convertible roof, cabin set back for a long-hood GT stance.
+  // Curved GT body: long sloping bonnet, rounded nose and tail, no boxes.
+  const body = curvedShell([
+    [-2.62, -0.18], [-2.66, 0.02], [-2.45, 0.18], [-1.7, 0.3], [-0.7, 0.38],
+    [0.4, 0.42], [1.5, 0.44], [2.05, 0.4], [2.2, 0.22], [2.2, -0.05],
+    [2.05, -0.24], [1.2, -0.3], [-1.2, -0.3], [-2.35, -0.26],
+  ], WHEEL_VISUAL.bodyHalfWidth * 2, paint);
   const softTopMat = new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.95 });
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, style.cabinH, 1.7), softTopMat);
-  cabin.position.set(0, 0.55, 0.55);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.09, 1.45), softTopMat);
-  roof.position.set(0, 0.87, 0.6);
+  const cabin = curvedShell([
+    [-0.55, 0.36], [-0.3, 0.72], [0.05, 0.9], [0.75, 0.93], [1.25, 0.82],
+    [1.6, 0.52], [1.68, 0.38], [0.6, 0.34], [-0.3, 0.34],
+  ], 1.52, softTopMat);
+  const roof = cabin;
   const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.07, 0.42), dark);
   spoiler.position.set(0, 0.72, 2.05);
   spoiler.rotation.x = -0.18;
-  root.add(body, nose, cabin, roof);
+  root.add(body, cabin);
   if (style.spoiler) root.add(spoiler);
   for (const x of [-0.7, 0.7]) {
     const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4, 0.08), dark);
     strut.position.set(x, 0.5, 2.0);
     root.add(strut);
-    const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.06),
+    const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14),
       new THREE.MeshBasicMaterial({ color: 0xdff2ff }));
-    headlight.position.set(x, 0.12, -2.62);
+    headlight.scale.set(0.95, 0.26, 0.42);
+    headlight.rotation.y = Math.sign(x) * -0.35;
+    headlight.position.set(x * 0.92, 0.13, -2.48);
     root.add(headlight);
-    const taillight = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.1, 0.06),
+    const taillight = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14),
       new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
-    taillight.position.set(x, 0.22, 2.16);
+    taillight.scale.set(1.2, 0.3, 0.45);
+    taillight.rotation.y = Math.sign(x) * 0.3;
+    taillight.position.set(x, 0.24, 2.12);
     root.add(taillight);
   }
-  const lightBar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.07, 0.05),
-    new THREE.MeshBasicMaterial({ color: 0x9fe8ff }));
-  lightBar.position.set(0, 0.2, -2.64);
-  root.add(lightBar);
   // Modern EV detailing: sloped windshield, glass canopy slope at rear,
   // front splitter + grille, side skirts, mirrors, diffuser, exhausts.
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.85), glass);
-  windshield.position.set(0, 0.54, -0.42);
-  windshield.rotation.x = 0.62;
-  root.add(windshield);
-  const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.8), glass);
-  rearGlass.position.set(0, 0.56, 1.5);
-  rearGlass.rotation.x = -0.55;
-  root.add(rearGlass);
   const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.09, 0.55), dark);
   splitter.position.set(0, -0.28, -2.45);
   root.add(splitter);
-  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.2, 0.06), dark);
-  grille.position.set(0, -0.08, -2.63);
+  const grille = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), dark);
+  grille.scale.set(1.35, 0.32, 0.3);
+  grille.position.set(0, -0.1, -2.55);
   root.add(grille);
   const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.16, 0.3), dark);
   diffuser.position.set(0, -0.22, 2.18);
@@ -173,10 +184,6 @@ function createCarVisual(styleName = 'sports') {
       new THREE.MeshStandardMaterial({ color: 0xe8edf2, metalness: 0.95, roughness: 0.18 }));
     trim.position.set(side * 0.77, 0.82, 0.58);
     root.add(trim);
-    const drl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.05),
-      new THREE.MeshBasicMaterial({ color: 0xbfeaff }));
-    drl.position.set(side * 0.88, 0.02, -2.6);
-    root.add(drl);
   }
   // Dark wheel-arch flares frame each tyre so it reads as a wheel well,
   // not a black blob under the body.
