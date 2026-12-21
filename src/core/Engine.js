@@ -18,6 +18,11 @@ import { interpolateTransform } from './Interpolation.js';
 import { SoundManager } from '../audio/SoundManager.js';
 import { setupEnvironment, createComposer } from './PostProcessing.js';
 
+/** No-input state fed to parked cars every physics step (see #frame). */
+const IDLE_INPUT = Object.freeze({
+  moveX: 0, moveY: 0, accelerator: false, brake: false,
+});
+
 /**
  * World focus: the point building-collider activation and the sun shadow
  * frustum follow. While driving it must be the vehicle and while riding
@@ -275,6 +280,18 @@ export class Engine {
         this.currentVehicle.update(input, STEP, this.hud.speedMultiplier);
       } else {
         this.player.update(input, STEP, this.hud.speedMultiplier, this.playerCamera.desiredYaw);
+      }
+      // Parked cars get the same suspension update with no input.
+      // Without it a parked DynamicCar has gravity + chassis collider
+      // but no suspension force, so it sinks until the chassis rests
+      // on the ground — tyre bottoms 27 cm BELOW the surface — then
+      // pops up when the player gets in and update() starts running.
+      // Idle update keeps every parked car's tyres exactly at ground
+      // level (32 suspension rays/step for 8 cars is negligible).
+      for (const vehicle of this.vehicles.vehicles) {
+        if (vehicle.kind === 'car' && vehicle !== this.currentVehicle) {
+          vehicle.update(IDLE_INPUT, STEP, 1);
+        }
       }
       this.world.traffic?.update(STEP);
       this.physics.stepFixed(1);

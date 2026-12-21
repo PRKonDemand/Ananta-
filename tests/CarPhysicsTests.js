@@ -69,3 +69,67 @@ test('car visual stays merged: few meshes, four spinning wheels', async () => {
     for (const wheel of wheels) assert.ok(wheel.userData.spin, 'wheel spin group exists');
   }
 });
+
+test('tyre bottoms sit exactly at ground level: parked, driven, road and marble', async () => {
+  // Regression: parked DynamicCars got no suspension update (Engine only
+  // updated the driven car), so they sank until the chassis rested on
+  // the ground — tyre bottoms 27 cm below the surface — then popped up
+  // when the player got in. Traffic cars looked right; his car did not.
+  const THREE = await import('three');
+  const { PhysicsWorld, RAPIER } = await import('../src/physics/PhysicsWorld.js');
+  const { DynamicCar } = await import('../src/vehicles/DynamicCar.js');
+  const { Groups } = await import('../src/physics/CollisionManager.js');
+  const idle = { moveX: 0, moveY: 0, accelerator: false, brake: false };
+  const gas = { moveX: 0, moveY: 1, accelerator: true, brake: false };
+  const brake = { moveX: 0, moveY: -1, accelerator: false, brake: true };
+
+  for (const groundTop of [3.06, 3.00]) { // road, marble
+    const physics = await PhysicsWorld.create();
+    physics.world.createCollider(RAPIER.ColliderDesc.cuboid(400, 0.12, 400)
+      .setTranslation(0, groundTop - 0.12, 0)
+      .setFriction(0.95).setRestitution(0)
+      .setCollisionGroups(Groups.world));
+    const car = new DynamicCar(new THREE.Scene(), physics, 9.5, -123, 0, 'sports', groundTop);
+    const bottoms = () => {
+      car.syncVisual();
+      car.visual.updateMatrixWorld(true);
+      return car.wheelVisuals.map((w) => {
+        const p = new THREE.Vector3();
+        w.getWorldPosition(p);
+        return p.y - CAR.wheelRadius;
+      });
+    };
+    const assertLevel = (label) => {
+      for (const bottom of bottoms()) {
+        assert.ok(Math.abs(bottom - groundTop) < 0.01,
+          `${label} on ${groundTop}: tyre bottom ${bottom.toFixed(3)}`);
+      }
+    };
+    assertLevel('spawn');
+    // Parked: Engine feeds idle input every step (guarded below).
+    for (let i = 0; i < 180; i++) { car.update(idle, 1 / 60, 1); physics.stepFixed(1); }
+    assertLevel('parked 3s');
+    for (let i = 0; i < 300; i++) { car.update(gas, 1 / 60, 1); physics.stepFixed(1); }
+    assertLevel('accelerating/cruising');
+    for (let i = 0; i < 240; i++) { car.update(brake, 1 / 60, 1); physics.stepFixed(1); }
+    for (let i = 0; i < 180; i++) { car.update(idle, 1 / 60, 1); physics.stepFixed(1); }
+    assertLevel('after braking to rest');
+    physics.dispose();
+  }
+});
+
+test('every spawn ground height matches its surface (Green Island car not buried)', async () => {
+  const { spawnGroundY } = await import('../src/vehicles/VehicleManager.js');
+  assert.equal(spawnGroundY(380, 4), 3.06); // on asphalt
+  assert.equal(spawnGroundY(360, -140), 3.00); // marble plateau
+  assert.ok(spawnGroundY(1010, -8) > 6,
+    `Green Island landing ground ${spawnGroundY(1010, -8)}`);
+});
+
+test('Engine updates parked cars on their suspension (idle input)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const engine = readFileSync(new URL('../src/core/Engine.js', import.meta.url), 'utf8');
+  assert.ok(engine.includes("vehicle.kind === 'car' && vehicle !== this.currentVehicle"),
+    'parked cars must receive the idle suspension update every physics step');
+  assert.ok(engine.includes('vehicle.update(IDLE_INPUT, STEP, 1)'));
+});

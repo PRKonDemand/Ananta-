@@ -5,6 +5,18 @@ import { WORLD } from '../config/WorldConfig.js';
 import { clampSpeedMultiplier } from '../player/MovementConfig.js';
 import { DynamicCar } from './DynamicCar.js';
 import { Plane } from './Plane.js';
+import { heightAt } from '../world/island/TerrainHeight.js';
+import { secondIslandHeightAt } from '../world/second-island/SecondIsland.js';
+import { isOnRoad } from '../world/roads/RoadSegments.js';
+
+/** Surface height a car spawns on, so its tyres start exactly at
+ *  ground level wherever it is parked: road top on asphalt, marble
+ *  plateau height off-road, and the raised Green Island landing
+ *  (6.45 m — spawning that car at city height buried it underground). */
+export function spawnGroundY(x, z) {
+  if (x > 700) return secondIslandHeightAt(x, z);
+  return isOnRoad(x, z) ? WORLD.roads.surfaceY : heightAt(x, z);
+}
 
 function wheel(group, x, y, z, radius) {
   const tire = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.19, 8, 18),
@@ -160,17 +172,21 @@ class ArcadeVehicle {
 
 export class VehicleManager {
   constructor(scene, physics) {
+    const car = (x, z, yaw, style) =>
+      new DynamicCar(scene, physics, x, z, yaw, style, spawnGroundY(x, z));
     this.vehicles = [
       // 4 distinct modern cars
-      new DynamicCar(scene, physics, 9.5, -123, 0, 'sports'),
-      new DynamicCar(scene, physics, 360, -140, 0, 'supercar'),
-      new DynamicCar(scene, physics, 30, 190, Math.PI, 'sedan'),
-      new DynamicCar(scene, physics, 380, 4, -Math.PI / 2, 'suv'),
+      car(9.5, -123, 0, 'sports'),
+      car(360, -140, 0, 'supercar'),
+      car(30, 190, Math.PI, 'sedan'),
+      car(380, 4, -Math.PI / 2, 'suv'),
       // 4 more cars where bikes used to be (bikes removed)
-      new DynamicCar(scene, physics, -30, -30, Math.PI / 4, 'supercar'),
-      new DynamicCar(scene, physics, 360, 140, 0, 'sports'),
-      new DynamicCar(scene, physics, 1010, -8, -Math.PI / 2, 'suv'),
-      new DynamicCar(scene, physics, -260, 30, 0, 'sedan'),
+      car(-30, -30, Math.PI / 4, 'supercar'),
+      // Was (360, 140): inside Tokyo Tower's plaza platform collider
+      // (top 4.5 m), so the car spawned buried and got ejected upward.
+      car(320, 110, 0, 'sports'),
+      car(1010, -8, -Math.PI / 2, 'suv'),
+      car(-260, 30, 0, 'sedan'),
       // Flyable planes: Green Island Airport and Fairyland Airport.
       new Plane(scene, 1240, -165, Math.PI, 0x37c8e8),
       new Plane(scene, 335, 5165, 0, 0xff5d8f),

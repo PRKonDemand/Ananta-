@@ -44,6 +44,16 @@ const WHEEL_LOCAL = [
 // side so the whole tyre reads clearly against dark asphalt.
 export const WHEEL_VISUAL = { x: 1.04, tyreWidth: 0.36, bodyHalfWidth: 0.97 };
 
+/** Body-centre height above the surface when the car rests on its
+ *  suspension: attach point (+0.05) + ray length at equilibrium
+ *  (restLength 0.45 + wheelRadius 0.36 − static compression ~0.09)
+ *  puts the body 0.67 m up and every tyre bottom exactly on the
+ *  surface. Spawning at this height (not above it) means the car is
+ *  at ground level from the first frame — no drop, no float. */
+export const CAR_REST_BODY_HEIGHT = 0.67;
+/** Static suspension compression under the car's own weight (m). */
+export const CAR_REST_COMPRESSION = (CAR.mass * 9.81 / 4) / CAR.suspensionStiffness;
+
 /** Merge a group's direct mesh children by shared material into one mesh
  *  per material, baking each child's transform into its geometry. The car
  *  was 87 meshes (10 spokes per wheel, every trim piece separate); with
@@ -261,7 +271,8 @@ export function createCarVisual(styleName = 'sports') {
 }
 
 export class DynamicCar {
-  constructor(scene, physics, x, z, yaw = 0, styleName = 'sports') {
+  constructor(scene, physics, x, z, yaw = 0, styleName = 'sports',
+    groundY = WORLD.roads.surfaceY) {
     this.scene = scene;
     this.physics = physics;
     this.kind = 'car';
@@ -270,13 +281,16 @@ export class DynamicCar {
     this.rpm = CAR.idleRpm;
     this.steerAngle = 0;
     this.wheelSpin = 0;
-    this.prevCompression = [0, 0, 0, 0];
+    // Start at static compression: starting at 0 makes the first
+    // suspension update read a huge compression velocity and the
+    // damper kicks the car upward.
+    this.prevCompression = [0, 0, 0, 0].fill(CAR_REST_COMPRESSION);
     this.wheelLoad = [0, 0, 0, 0];
     this.groundedWheels = 0;
 
     this.body = physics.world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(x, WORLD.roads.surfaceY + 0.75, z)
+        .setTranslation(x, groundY + CAR_REST_BODY_HEIGHT, z)
         .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
         .setLinearDamping(0.02)
         .setAngularDamping(0.6)
