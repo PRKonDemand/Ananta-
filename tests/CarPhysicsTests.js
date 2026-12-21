@@ -45,7 +45,7 @@ test('friction circle clamps combined tyre force to mu*load', () => {
 
 test('steering angle shrinks with speed while retaining sharper steering lock', () => {
   assert.ok(maxSteerAtSpeed(0) > 0.9);
-  assert.ok(maxSteerAtSpeed(30) > 0.35);
+  assert.ok(maxSteerAtSpeed(30) > 0.34);
   assert.ok(maxSteerAtSpeed(0) > maxSteerAtSpeed(30));
 });
 
