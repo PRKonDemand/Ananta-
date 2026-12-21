@@ -279,7 +279,7 @@ export class DynamicCar {
         .setTranslation(x, WORLD.roads.surfaceY + 0.75, z)
         .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
         .setLinearDamping(0.02)
-        .setAngularDamping(0.6)
+        .setAngularDamping(3.2)
         .setCanSleep(false)
         .setCcdEnabled(true),
     );
@@ -345,7 +345,7 @@ export class DynamicCar {
     // Steering: smoothed, speed-sensitive angle.
     const steerInput = THREE.MathUtils.clamp(input.moveX || 0, -1, 1);
     const targetSteer = -steerInput * maxSteerAtSpeed(speed);
-    this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, dt * 13);
+    this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, dt * 20);
 
     // Throttle / brake / reverse.
     let throttle = input.accelerator ? 1 : Math.max(0, input.moveY || 0);
@@ -466,7 +466,7 @@ export class DynamicCar {
         longitudinal -= Math.sign(longitudinalSpeed || 1) * brakeForce / 4;
       }
       // Lateral grip: oppose sideways slip, limited by friction circle.
-      let lateral = -lateralSpeed * CAR.lateralStiffness * 0.09 * surface.lateralScale;
+      let lateral = -lateralSpeed * CAR.lateralStiffness * 0.20 * surface.lateralScale;
       const clamped = clampTyreForce(longitudinal, lateral, load, surface.mu);
       longitudinal = clamped.longitudinal;
       lateral = clamped.lateral;
@@ -479,6 +479,23 @@ export class DynamicCar {
       body.applyImpulseAtPoint(
         { x: impulse.x, y: impulse.y, z: impulse.z },
         { x: contact.x, y: contact.y, z: contact.z }, true);
+    }
+
+    // Strong on-road lateral velocity correction: tyre forces handle the
+    // contact-patch slip; this small grounded-only correction removes the
+    // remaining chassis-side drift without affecting airborne movement.
+    if (this.groundedWheels >= 2) {
+      const currentVelocity = body.linvel();
+      const sidewaysSpeed = currentVelocity.x * right.x
+        + currentVelocity.y * right.y + currentVelocity.z * right.z;
+      const gripScale = centreSurface.lateralScale;
+      const correction = -sidewaysSpeed * CAR.mass * Math.min(1, dt * 7.5)
+        * gripScale;
+      body.applyImpulse({
+        x: right.x * correction,
+        y: right.y * correction,
+        z: right.z * correction,
+      }, true);
     }
 
     // Anti-roll bars: torque opposing left/right compression difference.
