@@ -96,9 +96,33 @@ export function clampTyreForce(longitudinal, lateral, load, mu = CAR.tyreMu) {
   return { longitudinal: longitudinal * scale, lateral: lateral * scale };
 }
 
-/** Speed-sensitive steering: retain more steering authority as speed rises. */
+/**
+ * Speed-sensitive steering curve.
+ * Input speed is the car's forward speed in m/s; calibration points are km/h.
+ * Linear interpolation keeps the requested steering lock predictable between
+ * the specified speeds, with the high-speed lock capped at 9 degrees.
+ */
+const STEERING_CURVE_KMH = Object.freeze([
+  Object.freeze([0, 42]),
+  Object.freeze([30, 24]),
+  Object.freeze([60, 17]),
+  Object.freeze([100, 12]),
+  Object.freeze([140, 9]),
+]);
+
 export function maxSteerAtSpeed(speed) {
-  return CAR.maxSteerAngle / (1 + Math.abs(speed) * 0.055);
+  const speedKmh = Math.abs(speed) * 3.6;
+  if (speedKmh >= 140) return 9 * Math.PI / 180;
+  for (let i = 1; i < STEERING_CURVE_KMH.length; i++) {
+    const [upperSpeed, upperDegrees] = STEERING_CURVE_KMH[i];
+    const [lowerSpeed, lowerDegrees] = STEERING_CURVE_KMH[i - 1];
+    if (speedKmh <= upperSpeed) {
+      const t = (speedKmh - lowerSpeed) / (upperSpeed - lowerSpeed);
+      const degrees = lowerDegrees + (upperDegrees - lowerDegrees) * t;
+      return degrees * Math.PI / 180;
+    }
+  }
+  return 9 * Math.PI / 180;
 }
 
 /**
