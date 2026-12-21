@@ -335,10 +335,25 @@ export class DynamicCar {
     const speedScale = clampSpeedMultiplier(multiplier);
     const body = this.body;
     const q = body.rotation();
-    const quat = new THREE.Quaternion(q.x, q.y, q.z, q.w);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(quat);
-    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(quat);
+    // Pooled temp vectors: no object creation inside the animation loop
+    // (GC pauses are a classic source of frame drops/camera stutter).
+    if (!this._temps) {
+      this._temps = {
+        quat: new THREE.Quaternion(), up: new THREE.Vector3(),
+        forward: new THREE.Vector3(), right: new THREE.Vector3(),
+        tmp: new THREE.Vector3(), attach: new THREE.Vector3(),
+        contact: new THREE.Vector3(), wheelForward: new THREE.Vector3(),
+        wheelRight: new THREE.Vector3(), pv: new THREE.Vector3(),
+        impulsePool: Array.from({ length: 8 }, () => ({
+          impulse: new THREE.Vector3(), contact: new THREE.Vector3(),
+        })),
+      };
+    }
+    const T = this._temps;
+    const quat = T.quat.set(q.x, q.y, q.z, q.w);
+    const up = T.up.set(0, 1, 0).applyQuaternion(quat);
+    const forward = T.forward.set(0, 0, -1).applyQuaternion(quat);
+    const right = T.right.set(1, 0, 0).applyQuaternion(quat);
     const velocity = body.linvel();
     const speed = this.speed;
 
@@ -391,7 +406,7 @@ export class DynamicCar {
     if (throttle > 0 && Math.abs(speed) < 0.8 && this.groundedWheels > 0) {
       this.stuckTime = (this.stuckTime || 0) + dt;
       if (this.stuckTime > 0.9) {
-        const nudge = forward.clone().multiplyScalar(CAR.mass * 2.2 * dt);
+        const nudge = T.tmp.copy(forward).multiplyScalar(CAR.mass * 2.2 * dt);
         body.applyImpulse({ x: nudge.x, y: CAR.mass * 1.1 * dt, z: nudge.z }, true);
       }
     } else {
@@ -403,7 +418,7 @@ export class DynamicCar {
       body.translation().x, body.translation().y - 0.7, body.translation().z);
     const drag = aeroDrag(speed)
       + rollingResistanceForce(speed, CAR.mass * 9.81) * centreSurface.rollingScale;
-    const dragImpulse = forward.clone().multiplyScalar(-drag * dt);
+    const dragImpulse = T.tmp.copy(forward).multiplyScalar(-drag * dt);
     body.applyImpulse({ x: dragImpulse.x, y: 0, z: dragImpulse.z }, true);
 
     // Per-wheel suspension + tyre forces.
@@ -414,11 +429,11 @@ export class DynamicCar {
     // Compute every wheel force from the SAME body state, then apply:
     // applying impulses wheel-by-wheel made later wheels see a changed
     // velocity, which biased the car to veer left with zero steering.
-    const pendingImpulses = [];
+    const pendingImpulses = T.impulsePool; let pendingCount = 0;
     WHEEL_LOCAL.forEach((wheel, i) => {
-      const attachLocal = new THREE.Vector3(wheel.x, 0.05, wheel.z);
-      const attach = attachLocal.clone().applyQuaternion(quat)
-        .add(new THREE.Vector3(body.translation().x, body.translation().y, body.translation().z));
+      const bt = body.translation();
+      const attach = T.attach.set(wheel.x, 0.05, wheel.z).applyQuaternion(quat)
+        .add(T.tmp.set(bt.x, bt.y, bt.z));
       const ray = new RAPIER.Ray(
         { x: attach.x, y: attach.y, z: attach.z },
         { x: -up.x, y: -up.y, z: -up.z },
@@ -436,7 +451,7 @@ export class DynamicCar {
       compressions[i] = compression;
       const compressionVelocity = (compression - this.prevCompression[i]) / dt;
       this.prevCompression[i] = compression;
-      const contactPoint = attach.clone().addScaledVector(up, -hit.timeOfImpact);
+      const contactPoint = T.contact.copy(attach).addScaledVector(up, -hit.timeOfImpact);
       const surface = surfaceAt(contactPoint.x, contactPoint.y, contactPoint.z);
       const load = suspensionForce(
         compression, compressionVelocity * surface.suspensionDampingScale);
@@ -445,15 +460,16 @@ export class DynamicCar {
 
       // Suspension force along body up at the contact patch: this is
       // what creates pitch under braking and roll in corners.
-      const suspImpulse = up.clone().multiplyScalar(load * dt);
-      pendingImpulses.push({ impulse: suspImpulse, contact });
+      const slot = pendingImpulses[pendingCount++];
+      slot.impulse.copy(up).multiplyScalar(load * dt);
+      slot.contact.copy(contact);
 
       // Tyre forces in wheel frame (front wheels steered).
       const steer = wheel.front ? this.steerAngle : 0;
-      const wheelForward = forward.clone().applyAxisAngle(up, steer);
-      const wheelRight = right.clone().applyAxisAngle(up, steer);
+      const wheelForward = T.wheelForward.copy(forward).applyAxisAngle(up, steer);
+      const wheelRight = T.wheelRight.copy(right).applyAxisAngle(up, steer);
       const pointVelocity = body.velocityAtPoint({ x: contact.x, y: contact.y, z: contact.z });
-      const pv = new THREE.Vector3(pointVelocity.x, pointVelocity.y, pointVelocity.z);
+      const pv = T.pv.set(pointVelocity.x, pointVelocity.y, pointVelocity.z);
       const longitudinalSpeed = pv.dot(wheelForward);
       const lateralSpeed = pv.dot(wheelRight);
 
@@ -471,11 +487,13 @@ export class DynamicCar {
       longitudinal = clamped.longitudinal;
       lateral = clamped.lateral;
 
-      const tyreImpulse = wheelForward.multiplyScalar(longitudinal * dt)
-        .add(wheelRight.multiplyScalar(lateral * dt));
-      pendingImpulses.push({ impulse: tyreImpulse, contact });
+      const tyreSlot = pendingImpulses[pendingCount++];
+      tyreSlot.impulse.copy(wheelForward).multiplyScalar(longitudinal * dt)
+        .add(T.tmp.copy(wheelRight).multiplyScalar(lateral * dt));
+      tyreSlot.contact.copy(contact);
     });
-    for (const { impulse, contact } of pendingImpulses) {
+    for (let pi = 0; pi < pendingCount; pi++) {
+      const { impulse, contact } = pendingImpulses[pi];
       body.applyImpulseAtPoint(
         { x: impulse.x, y: impulse.y, z: impulse.z },
         { x: contact.x, y: contact.y, z: contact.z }, true);
@@ -488,7 +506,7 @@ export class DynamicCar {
       const v = body.linvel();
       const latVel = v.x * right.x + v.z * right.z;
       const kill = centreSurface.mu >= 1.5 ? 10 : 4;
-      const impulse = right.clone().multiplyScalar(-latVel * CAR.mass * Math.min(1, kill * dt));
+      const impulse = T.tmp.copy(right).multiplyScalar(-latVel * CAR.mass * Math.min(1, kill * dt));
       body.applyImpulse({ x: impulse.x, y: 0, z: impulse.z }, true);
     }
 
@@ -505,7 +523,7 @@ export class DynamicCar {
     for (const [left, rightIndex] of [[0, 1], [2, 3]]) {
       const diff = compressions[left] - compressions[rightIndex];
       if (diff !== 0) {
-        const torque = forward.clone().multiplyScalar(
+        const torque = T.tmp.copy(forward).multiplyScalar(
           diff * CAR.antiRollStiffness * CAR.track * 0.5 * dt);
         body.applyTorqueImpulse({ x: torque.x, y: torque.y, z: torque.z }, true);
       }
