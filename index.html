@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0b2235" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
     <meta name="mobile-web-app-capable" content="yes" />
     <title>ANANTA — Open World</title>
     <style>
@@ -120,6 +123,42 @@
         .settings-button { top:9px; right:9px; }
         .settings-panel { top:58px; right:9px; }
       }
+
+      /* ===== AAA UI layer: Genshin gold + PUBG tactical + Cyberpunk neon ===== */
+      html, body { font-family:'Rajdhani',system-ui,sans-serif; }
+      .menu-title, #intro-overlay h1, .menu-settings h2, .game-brand { font-family:'Cinzel',serif; }
+      .menu-subtitle, .menu-places, .menu-version, .settings-heading, .stick-caption { font-family:'Orbitron',sans-serif; }
+      .menu-button, .hud-pill, .action-button, .settings-button {
+        font-family:'Orbitron',sans-serif; text-transform:uppercase;
+      }
+      .hud-pill, .game-brand, .settings-panel, .menu-settings {
+        clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+      }
+      .action-button {
+        clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);
+        border-radius:0;
+      }
+      .hud-pill,.action-button,.settings-button {
+        background:linear-gradient(160deg,rgba(16,42,66,.82),rgba(6,18,32,.86));
+        border:1px solid rgba(125,211,252,.55);
+        box-shadow:0 0 0 1px rgba(0,229,255,.12),0 6px 22px rgba(0,10,24,.55),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 18px rgba(0,229,255,.08);
+      }
+      .hud-pill:hover,.action-button:hover,.settings-button:hover {
+        border-color:rgba(0,229,255,.95);
+        box-shadow:0 0 18px rgba(0,229,255,.45),inset 0 0 22px rgba(0,229,255,.16);
+      }
+      .action-button:active,.hud-pill:active,.settings-button:active {
+        transform:scale(.93);
+        background:linear-gradient(160deg,rgba(0,160,220,.9),rgba(0,90,160,.92));
+        box-shadow:0 0 26px rgba(0,229,255,.65),inset 0 1px 0 rgba(255,255,255,.5);
+      }
+      .gas-button { border-color:rgba(74,222,128,.65); box-shadow:0 0 16px rgba(74,222,128,.3),inset 0 0 18px rgba(74,222,128,.12); }
+      .brake-button { border-color:rgba(248,113,113,.65); box-shadow:0 0 16px rgba(248,113,113,.3),inset 0 0 18px rgba(248,113,113,.12); }
+      .menu-button { backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+      .menu-button:hover,.menu-button:active { transform:scale(1.04); }
+      .game-stats { font-family:'Orbitron',sans-serif; letter-spacing:.08em; }
+      .speedometer { filter:drop-shadow(0 0 14px rgba(0,229,255,.35)); }
+      .minimap { border:2px solid rgba(125,211,252,.5); box-shadow:0 0 18px rgba(0,229,255,.3),inset 0 0 24px rgba(0,10,24,.6); }
     </style>
   </head>
   <body>
