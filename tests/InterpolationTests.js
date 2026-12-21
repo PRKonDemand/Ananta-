@@ -76,15 +76,18 @@ test('vehicle exit uses raycast ground height (road, bridge, Green Island)', asy
   assert.ok(Math.abs(exit.y - 10.62) < 1e-9, `fallback exit y=${exit.y}`);
 });
 
-test('respawn guard triggers in sea / beyond edge, never in normal play', async () => {
+test('respawn guard only beyond the full map, never in normal play', async () => {
   const { needsRespawn } = await import('../src/core/Engine.js');
   assert.equal(needsRespawn({ x: 0, y: 3.96, z: -128 }), false); // spawn
   assert.equal(needsRespawn({ x: 700, y: 9.7, z: 0 }), false); // bridge deck
   assert.equal(needsRespawn({ x: 1180, y: 6.9, z: 40 }), false); // Green Island
   assert.equal(needsRespawn({ x: -36, y: 636.5, z: -36 }), false); // lift top
   assert.equal(needsRespawn({ x: 0, y: 0.4, z: 900 }), false); // beach/shallows
-  assert.equal(needsRespawn({ x: 0, y: -5, z: 900 }), true); // sinking in sea
-  assert.equal(needsRespawn({ x: 0, y: -15, z: 900 }), true); // seabed
+  assert.equal(needsRespawn({ x: 0, y: -5, z: 900 }), false); // underwater driving
+  assert.equal(needsRespawn({ x: 0, y: -15, z: 900 }), false); // seabed driving
+  assert.equal(needsRespawn({ x: 0, y: 9.7, z: 3000 }), false); // Fairyland bridge
+  assert.equal(needsRespawn({ x: 0, y: 7, z: 5000 }), false); // Fairyland
+  assert.equal(needsRespawn({ x: 0, y: -40, z: 0 }), true); // fell out of world
   assert.equal(needsRespawn({ x: 2600, y: 4, z: 0 }), true); // beyond edge
   assert.equal(needsRespawn({ x: 0, y: 4, z: -2600 }), true);
 });
