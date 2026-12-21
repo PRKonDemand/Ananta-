@@ -19,6 +19,7 @@ import { DayNight } from '../world/environment/DayNight.js';
 import { createFairylandMesh, createFairylandCollider, createFairyBridge, createFairyCastle } from '../world/fairyland/Fairyland.js';
 import { RollerCoaster } from '../world/fairyland/RollerCoaster.js';
 import { FairylandAttractions } from '../world/fairyland/FairylandAttractions.js';
+import { createFairyAirport } from '../world/fairyland/FairyAirport.js';
 
 /** Builds the expanded city with walkable terrain and solid building footprints. */
 export class WorldManager {
@@ -54,6 +55,7 @@ export class WorldManager {
     this.colliders.push(createFairylandCollider(this.physics));
     this.colliders.push(...createFairyBridge(this.scene, this.physics));
     createFairyCastle(this.scene, this.physics);
+    createFairyAirport(this.scene, this.physics);
     this.coaster = new RollerCoaster(this.scene);
     this.fairyAttractions = new FairylandAttractions(this.scene, this.physics);
     this.water = new Water();

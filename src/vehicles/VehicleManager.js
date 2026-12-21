@@ -4,6 +4,7 @@ import { Groups } from '../physics/CollisionManager.js';
 import { WORLD } from '../config/WorldConfig.js';
 import { clampSpeedMultiplier } from '../player/MovementConfig.js';
 import { DynamicCar } from './DynamicCar.js';
+import { Plane } from './Plane.js';
 
 function wheel(group, x, y, z, radius) {
   const tire = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.19, 8, 18),
@@ -170,6 +171,9 @@ export class VehicleManager {
       new DynamicCar(scene, physics, 360, 140, 0, 'sports'),
       new DynamicCar(scene, physics, 1010, -8, -Math.PI / 2, 'suv'),
       new DynamicCar(scene, physics, -260, 30, 0, 'sedan'),
+      // Flyable planes: Green Island Airport and Fairyland Airport.
+      new Plane(scene, 1240, -165, Math.PI, 0x37c8e8),
+      new Plane(scene, 335, 5165, 0, 0xff5d8f),
     ];
   }
   nearest(position, maxDistance = 6.5) {
@@ -177,7 +181,8 @@ export class VehicleManager {
     for (const vehicle of this.vehicles) {
       const p = vehicle.position;
       const distance = Math.hypot(p.x - position.x, p.z - position.z);
-      if (distance < bestDistance) { best = vehicle; bestDistance = distance; }
+      const limit = vehicle.kind === 'plane' ? 16 : maxDistance;
+      if (distance < limit && distance < bestDistance + (vehicle.kind === 'plane' ? 10 : 0)) { best = vehicle; bestDistance = distance; }
     }
     return best;
   }

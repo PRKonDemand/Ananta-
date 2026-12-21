@@ -366,7 +366,7 @@ export class Engine {
     }
     if (input.jump && !this.prevJumpInput && !this.currentVehicle) this.sound.jump();
     this.prevJumpInput = !!input.jump;
-    if (this.currentVehicle?.kind === 'car') {
+    if (this.currentVehicle?.kind === 'car' || this.currentVehicle?.kind === 'plane') {
       const v = this.currentVehicle.body.linvel();
       const yaw = this.currentVehicle.yaw;
       const lateralSlip = Math.abs(v.x * Math.cos(yaw) - v.z * Math.sin(yaw)) / 8;
@@ -400,7 +400,7 @@ export class Engine {
       this.minimapTime = 0;
       const focusPos = this.currentVehicle ? this.currentVehicle.position : this.player.position;
       this.hud.drawMinimap(focusPos.x, focusPos.z, this.playerCamera.desiredYaw);
-      if (this.currentVehicle?.kind === 'car') {
+      if (this.currentVehicle?.kind === 'car' || this.currentVehicle?.kind === 'plane') {
         this.hud.drawSpeedometer(this.currentVehicle.speed, this.currentVehicle.gear, this.currentVehicle.rpm);
       }
     }
