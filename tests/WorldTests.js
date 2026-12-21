@@ -104,3 +104,11 @@ test('camera near plane avoids slicing nearby geometry, far covers sky', () => {
   assert.ok(near >= 0.5 && near <= 1, `near=${near}`);
   assert.ok(far >= 4900, 'far plane must cover the 4900 m sky dome');
 });
+
+test('night falls 10 minutes after game start', async () => {
+  const { DAY_CYCLE_SECONDS, START_TIME, SUNSET_TIME } =
+    await import('../src/world/environment/DayNight.js');
+  const secondsToSunset = (SUNSET_TIME - START_TIME) * DAY_CYCLE_SECONDS;
+  assert.ok(Math.abs(secondsToSunset - 600) < 5,
+    `sunset at ${secondsToSunset.toFixed(0)}s, expected ~600s`);
+});

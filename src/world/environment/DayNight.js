@@ -1,11 +1,18 @@
 import * as THREE from 'three';
 
-/** Full day/night cycle: sky, sun, building window glow, headlights. */
+/** Full day/night cycle: sky, sun, building window glow, headlights.
+ * Timing: the game starts mid-morning (time 0.32) and sunset (time
+ * 0.75) lands 10 minutes after start, so the cycle is
+ * 600 / (0.75 - 0.32) ~= 1395 s. Dusk colours begin a little before
+ * that; full night follows sunset. */
+export const DAY_CYCLE_SECONDS = 1395;
+export const START_TIME = 0.32;
+export const SUNSET_TIME = 0.75;
 export class DayNight {
   constructor(scene, lighting) {
     this.scene = scene;
     this.lighting = lighting;
-    this.time = 0.32; // start mid-morning
+    this.time = START_TIME; // start mid-morning
     this.nightFactor = 0;
     this.skyDome = scene.getObjectByName('SkyGradient');
     this.skySun = scene.getObjectByName('SkySun');
@@ -75,7 +82,7 @@ export class DayNight {
   }
 
   update(delta) {
-    this.time = (this.time + delta / 240) % 1; // 4-minute full cycle
+    this.time = (this.time + delta / DAY_CYCLE_SECONDS) % 1;
     const sunAngle = (this.time - 0.25) * Math.PI * 2;
     const elevation = Math.sin(sunAngle);
     const day = THREE.MathUtils.clamp(elevation * 2.2 + 0.25, 0, 1);
