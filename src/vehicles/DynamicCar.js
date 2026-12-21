@@ -345,7 +345,7 @@ export class DynamicCar {
     // Steering: smoothed, speed-sensitive angle.
     const steerInput = THREE.MathUtils.clamp(input.moveX || 0, -1, 1);
     const targetSteer = -steerInput * maxSteerAtSpeed(speed);
-    this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, dt * 13);
+    this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, dt * 24); // fast steering response
 
     // Throttle / brake / reverse.
     let throttle = input.accelerator ? 1 : Math.max(0, input.moveY || 0);
@@ -490,6 +490,15 @@ export class DynamicCar {
       const kill = centreSurface.mu >= 1.5 ? 10 : 4;
       const impulse = right.clone().multiplyScalar(-latVel * CAR.mass * Math.min(1, kill * dt));
       body.applyImpulse({ x: impulse.x, y: 0, z: impulse.z }, true);
+    }
+
+    // Angular damping: when steering is released, kill yaw rotation
+    // quickly so the car straightens immediately instead of continuing
+    // to rotate/drift.
+    if (Math.abs(steerInput) < 0.05 && this.groundedWheels >= 3) {
+      const angVel = body.angvel();
+      body.applyTorqueImpulse(
+        { x: 0, y: -angVel.y * CAR.mass * 2.4 * dt, z: 0 }, true);
     }
 
     // Anti-roll bars: torque opposing left/right compression difference.
