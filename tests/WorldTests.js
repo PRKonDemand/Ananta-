@@ -137,11 +137,11 @@ test('night falls 10 minutes after game start', async () => {
     `sunset at ${secondsToSunset.toFixed(0)}s, expected ~600s`);
 });
 
-test('roller coaster runs 10x: ~1470 km/h max, ~10 s lap, stops at station', async () => {
+test('roller coaster runs 7x: ~1030 km/h max, ~14 s lap, stops at station', async () => {
   const THREE = await import('three');
   const { RollerCoaster, COASTER_SPEED_MULTIPLIER } =
     await import('../src/world/fairyland/RollerCoaster.js');
-  assert.equal(COASTER_SPEED_MULTIPLIER, 10);
+  assert.equal(COASTER_SPEED_MULTIPLIER, 7);
   const coaster = new RollerCoaster(new THREE.Scene());
   assert.ok(coaster.startRide());
   let seconds = 0;
@@ -156,7 +156,7 @@ test('roller coaster runs 10x: ~1470 km/h max, ~10 s lap, stops at station', asy
   assert.ok(finished, 'lap completes and returns to station');
   assert.equal(coaster.state, 'station');
   assert.equal(coaster.u, 0);
-  assert.ok(maxSpeed * 3.6 > 1400 && maxSpeed * 3.6 < 1550,
+  assert.ok(maxSpeed * 3.6 > 980 && maxSpeed * 3.6 < 1100,
     `max ${(maxSpeed * 3.6).toFixed(0)} km/h`);
-  assert.ok(seconds > 8 && seconds < 12, `lap ${seconds.toFixed(1)}s`);
+  assert.ok(seconds > 12 && seconds < 16, `lap ${seconds.toFixed(1)}s`);
 });
