@@ -67,7 +67,7 @@ export function findVehicleExitPosition(vehicle, probeGround) {
 
 /**
  * Respawn guard: only for truly falling out of the world. Bounds cover
- * the whole map including Fairyland (centre z=5000, bridge to z=4720)
+ * the whole map including Fairyland (centre z=1550, bridge to z=1270)
  * and the seabed (y~-16) so cars can drive the full bridge and even
  * underwater without being teleported back — the old |z|>2350 / y<-2
  * limits fired mid-bridge and in the sea, which felt like invisible
@@ -77,7 +77,7 @@ export function needsRespawn(position) {
   return position.y < -30
     || Math.abs(position.x) > 1700
     || position.z < -1700
-    || position.z > 5900;
+    || position.z > 2600;
 }
 
 /** Gameplay engine: player, touch controls, follow camera and arcade vehicles. */

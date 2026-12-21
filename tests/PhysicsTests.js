@@ -120,3 +120,22 @@ test('grass surface is looser than road but keeps AWD assist', async () => {
   assert.ok(SURFACES.grass.frontDriveShare > 0, 'front wheels pull off-road');
   assert.ok(SURFACES.grass.rollingScale > 1);
 });
+
+test('car drives perfectly straight with zero steering (no veer)', async () => {
+  const THREE = await import('three');
+  const { PhysicsWorld, RAPIER } = await import('../src/physics/PhysicsWorld.js');
+  const { DynamicCar } = await import('../src/vehicles/DynamicCar.js');
+  const { Groups } = await import('../src/physics/CollisionManager.js');
+  const physics = await PhysicsWorld.create();
+  const scene = new THREE.Scene();
+  physics.world.createCollider(RAPIER.ColliderDesc.cuboid(500, 0.5, 500)
+    .setTranslation(0, 2.56, 0).setCollisionGroups(Groups.world));
+  const car = new DynamicCar(scene, physics, 0, 0, Math.PI, 'sports');
+  for (let i = 0; i < 60 * 6; i++) {
+    car.update({ accelerator: true, moveX: 0 }, 1 / 60, 1);
+    physics.world.step();
+  }
+  const p = car.position;
+  assert.ok(p.z > 70, `car travelled ${p.z.toFixed(0)} m`);
+  assert.ok(Math.abs(p.x) < 0.05, `lateral drift ${p.x.toFixed(3)} m must be ~0`);
+});

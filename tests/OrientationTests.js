@@ -12,14 +12,14 @@ test('portrait detection and rotate overlay gating', () => {
 });
 
 test('swipe right moves camera right, swipe left moves camera left', () => {
-  assert.ok(lookYawDelta(100) > 0, 'swipe right turns view right');
-  assert.ok(lookYawDelta(-100) < 0, 'swipe left turns view left');
+  assert.ok(lookYawDelta(100) < 0, 'swipe right turns view right (yaw decreases: camera orbits opposite the view)');
+  assert.ok(lookYawDelta(-100) > 0, 'swipe left turns view left');
 });
 
 test('swipe up looks up, swipe down looks down', () => {
   // View direction y = -sin(pitch): swipe up must decrease pitch.
-  assert.ok(lookPitchDelta(-100) > 0, 'swipe up raises view');
-  assert.ok(lookPitchDelta(100) < 0, 'swipe down lowers view');
+  assert.ok(lookPitchDelta(-100) < 0, 'swipe up raises view (pitch decreases: camera lowers)');
+  assert.ok(lookPitchDelta(100) > 0, 'swipe down lowers view');
 });
 
 test('camera damping is frame-rate independent and bounded', async () => {
@@ -78,7 +78,7 @@ test('settings persist, sync listeners, and survive broken storage', async () =>
   assert.equal(Settings.speed, 2.2);
   assert.equal(store.get('ananta-speed'), '2.2');
   assert.equal(store.get('ananta-sound'), '0');
-  assert.equal(store.get('ananta-invert-x'), '1');
+  assert.equal(store.get('ananta-invert-x-v2'), '1');
   assert.deepEqual(seen, [2.2]);
   off();
   Settings.set({ speed: 1, sound: true, invertX: false });

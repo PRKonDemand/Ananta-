@@ -23,7 +23,7 @@ const WORLD_ONLY = interactionGroups(CollisionLayer.PLAYER, CollisionLayer.WORLD
 
 /** Yaw change for a look-drag of dx pixels: swipe right moves camera right. */
 export function lookYawDelta(dx) {
-  return dx * 0.0045;
+  return -dx * 0.0045;
 }
 
 /** Pitch change for a look-drag of dy pixels: swipe up looks up.
@@ -31,7 +31,7 @@ export function lookYawDelta(dx) {
  * target, so view direction y = -sin(pitch): swipe up (dy<0) must
  * decrease pitch for the view to rise. */
 export function lookPitchDelta(dy) {
-  return -dy * 0.0035;
+  return dy * 0.0035;
 }
 
 /** Frame-rate independent damping factor for smooth camera following. */

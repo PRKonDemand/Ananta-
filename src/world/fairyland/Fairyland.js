@@ -3,15 +3,15 @@ import { RAPIER } from '../../physics/PhysicsWorld.js';
 import { Groups } from '../../physics/CollisionManager.js';
 import { PhysicsMaterials, applyMaterial } from '../../physics/PhysicsMaterials.js';
 
-/** Fairyland: a colourful island 5 km south of the city centre, joined by
- *  a long sea bridge along x=0. Terrain visual + heightfield collider
+/** Fairyland: a colourful island 1.55 km south of the city centre, joined by
+ *  a sea bridge (840 m, 5x shorter than the original 4.29 km) along x=0. Terrain visual + heightfield collider
  *  share the same samples. */
 export const FAIRYLAND = Object.freeze({
-  centerX: 0, centerZ: 5000, size: 1100, segments: 160,
+  centerX: 0, centerZ: 1550, size: 1100, segments: 160,
   plateauHeight: 7, plateauRadius: 360, coastRadius: 470,
 });
 export const FAIRY_BRIDGE = Object.freeze({
-  x: 0, zStart: 430, zEnd: 4720, deckY: 9, width: 12,
+  x: 0, zStart: 430, zEnd: 1270, deckY: 9, width: 12,
 });
 
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
@@ -45,7 +45,7 @@ export function fairylandHeightAt(x, z) {
   // Flat fairground + bridge landing corridor.
   const flat = (1 - smootherstep((r - 300) / 70));
   height = height * (1 - flat) + FAIRYLAND.plateauHeight * flat;
-  if (Math.abs(x) < 40 && z > 4600 && z < 5000) {
+  if (Math.abs(x) < 40 && z > FAIRYLAND.centerZ - 400 && z < FAIRYLAND.centerZ) {
     const m = (1 - smootherstep((Math.abs(x) - 14) / 26));
     height = height * (1 - m) + FAIRYLAND.plateauHeight * m;
   }
@@ -135,7 +135,7 @@ export function createFairyBridge(scene, physics) {
   const roadMat = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.9 });
   const railMat = new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.4, metalness: 0.4 });
   const { zStart, zEnd, width } = FAIRY_BRIDGE;
-  const segLen = 110;
+  const segLen = 40; // short segments: smooth ramp joints, no bump/veer
   const colliders = [];
   for (let z = zStart; z < zEnd; z += segLen) {
     const z2 = Math.min(z + segLen, zEnd);

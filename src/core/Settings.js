@@ -7,8 +7,8 @@
 const KEYS = {
   speed: 'ananta-speed',
   sound: 'ananta-sound',
-  invertX: 'ananta-invert-x',
-  invertY: 'ananta-invert-y',
+  invertX: 'ananta-invert-x-v2',
+  invertY: 'ananta-invert-y-v2',
 };
 
 function read(key) {

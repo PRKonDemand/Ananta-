@@ -85,8 +85,8 @@ test('respawn guard only beyond the full map, never in normal play', async () =>
   assert.equal(needsRespawn({ x: 0, y: 0.4, z: 900 }), false); // beach/shallows
   assert.equal(needsRespawn({ x: 0, y: -5, z: 900 }), false); // underwater driving
   assert.equal(needsRespawn({ x: 0, y: -15, z: 900 }), false); // seabed driving
-  assert.equal(needsRespawn({ x: 0, y: 9.7, z: 3000 }), false); // Fairyland bridge
-  assert.equal(needsRespawn({ x: 0, y: 7, z: 5000 }), false); // Fairyland
+  assert.equal(needsRespawn({ x: 0, y: 9.7, z: 900 }), false); // Fairyland bridge
+  assert.equal(needsRespawn({ x: 0, y: 7, z: 1550 }), false); // Fairyland
   assert.equal(needsRespawn({ x: 0, y: -40, z: 0 }), true); // fell out of world
   assert.equal(needsRespawn({ x: 2600, y: 4, z: 0 }), true); // beyond edge
   assert.equal(needsRespawn({ x: 0, y: 4, z: -2600 }), true);
@@ -160,8 +160,8 @@ test('camera distance clamps before obstacles and restores when clear', async ()
   // Obstacle beyond desired distance does not push the camera out.
   assert.equal(clampCameraDistance(7.2, 20), 7.2);
   // Swipe signs unchanged by the collision work (all four directions).
-  assert.ok(lookYawDelta(10) > 0 && lookYawDelta(-10) < 0);
-  assert.ok(lookPitchDelta(-10) > 0 && lookPitchDelta(10) < 0);
+  assert.ok(lookYawDelta(10) < 0 && lookYawDelta(-10) > 0); // swipe right = view right
+  assert.ok(lookPitchDelta(-10) < 0 && lookPitchDelta(10) > 0); // swipe up = view up
 });
 
 test('camera floor keeps camera above ground at every angle', async () => {

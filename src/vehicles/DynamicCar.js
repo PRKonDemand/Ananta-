@@ -411,6 +411,10 @@ export class DynamicCar {
       CollisionLayer.VEHICLE, CollisionLayer.WORLD | CollisionLayer.DYNAMIC);
     this.groundedWheels = 0;
     const compressions = [0, 0, 0, 0];
+    // Compute every wheel force from the SAME body state, then apply:
+    // applying impulses wheel-by-wheel made later wheels see a changed
+    // velocity, which biased the car to veer left with zero steering.
+    const pendingImpulses = [];
     WHEEL_LOCAL.forEach((wheel, i) => {
       const attachLocal = new THREE.Vector3(wheel.x, 0.05, wheel.z);
       const attach = attachLocal.clone().applyQuaternion(quat)
@@ -442,9 +446,7 @@ export class DynamicCar {
       // Suspension force along body up at the contact patch: this is
       // what creates pitch under braking and roll in corners.
       const suspImpulse = up.clone().multiplyScalar(load * dt);
-      body.applyImpulseAtPoint(
-        { x: suspImpulse.x, y: suspImpulse.y, z: suspImpulse.z },
-        { x: contact.x, y: contact.y, z: contact.z }, true);
+      pendingImpulses.push({ impulse: suspImpulse, contact });
 
       // Tyre forces in wheel frame (front wheels steered).
       const steer = wheel.front ? this.steerAngle : 0;
@@ -471,10 +473,13 @@ export class DynamicCar {
 
       const tyreImpulse = wheelForward.multiplyScalar(longitudinal * dt)
         .add(wheelRight.multiplyScalar(lateral * dt));
-      body.applyImpulseAtPoint(
-        { x: tyreImpulse.x, y: tyreImpulse.y, z: tyreImpulse.z },
-        { x: contact.x, y: contact.y, z: contact.z }, true);
+      pendingImpulses.push({ impulse: tyreImpulse, contact });
     });
+    for (const { impulse, contact } of pendingImpulses) {
+      body.applyImpulseAtPoint(
+        { x: impulse.x, y: impulse.y, z: impulse.z },
+        { x: contact.x, y: contact.y, z: contact.z }, true);
+    }
 
     // Anti-roll bars: torque opposing left/right compression difference.
     for (const [left, rightIndex] of [[0, 1], [2, 3]]) {

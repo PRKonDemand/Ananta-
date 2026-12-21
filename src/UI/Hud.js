@@ -235,8 +235,8 @@ export class Hud {
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(X(0), Y(0), 350 * scale, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(X(430), Y(0)); ctx.lineTo(X(1240), Y(0)); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(X(0), Y(430)); ctx.lineTo(X(0), Y(4720)); ctx.stroke();
-    const dots = [[-70,-70,'#ffd166'],[70,70,'#ff6b9d'],[390,-165,'#7fd0ff'],[390,165,'#ff8c42'],[1240,0,'#9dff70'],[0,5000,'#ff5d8f']];
+    ctx.beginPath(); ctx.moveTo(X(0), Y(430)); ctx.lineTo(X(0), Y(1270)); ctx.stroke();
+    const dots = [[-70,-70,'#ffd166'],[70,70,'#ff6b9d'],[390,-165,'#7fd0ff'],[390,165,'#ff8c42'],[1240,0,'#9dff70'],[0,1550,'#ff5d8f']];
     for (const [wx, wz, color] of dots) {
       ctx.fillStyle = color;
       ctx.beginPath(); ctx.arc(X(wx), Y(wz), 3.2, 0, Math.PI * 2); ctx.fill();
