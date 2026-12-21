@@ -16,7 +16,7 @@
       #game-hud { position:fixed; inset:0; z-index:10; pointer-events:none; user-select:none; color:#fff; }
       #game-hud button, #game-hud input { pointer-events:auto; font:inherit; touch-action:none; }
       #game-hud [hidden] { display:none !important; }
-      .game-brand { position:absolute; top:calc(14px + var(--sat)); left:calc(14px + var(--sal)); padding:9px 13px; border:1px solid #ffffff35; border-radius:11px; background:#081b2dcc; backdrop-filter:blur(8px); font-size:17px; font-weight:900; letter-spacing:.16em; }
+      .game-brand { position:absolute; top:calc(14px + var(--sat)); left:calc(14px + var(--sal)); padding:9px 13px; border:1px solid #ffffff40; border-radius:11px; background:linear-gradient(160deg,#12314ed9,#071a2cd9); backdrop-filter:blur(10px) saturate(1.3); -webkit-backdrop-filter:blur(10px) saturate(1.3); box-shadow:0 6px 20px #000d1f59,inset 0 1px 0 #ffffff38; font-size:17px; font-weight:900; letter-spacing:.16em; text-shadow:0 1px 3px #00000080; }
       .game-brand span { margin-left:6px; font-size:9px; letter-spacing:.1em; opacity:.72; }
       .speedometer { position:absolute; right:196px; bottom:18px; width:150px; height:150px; pointer-events:none; }
       .minimap { position:absolute; top:14px; right:64px; width:118px; height:118px; border-radius:50%; pointer-events:none; }
@@ -25,7 +25,7 @@
       .stick-ring { width:76px; height:76px; border:1px solid #d8edff35; border-radius:50%; }
       .stick-knob { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px; border-radius:50%; background:linear-gradient(145deg,#9fd8ff,#1875c5); border:2px solid #ffffffbb; box-shadow:0 3px 16px #001b35aa; }
       .stick-caption { position:absolute; bottom:9px; font-size:9px; letter-spacing:.16em; color:#e8f5ffb0; font-weight:800; }
-      .hud-pill,.action-button,.settings-button { border:1px solid #ffffff88; color:#fff; background:#102b42c9; backdrop-filter:blur(8px); box-shadow:0 4px 16px #00111d55; font-weight:800; letter-spacing:.06em; }
+      .hud-pill,.action-button,.settings-button { border:1px solid #ffffff59; color:#fff; background:linear-gradient(160deg,#1a3d5cd9,#0a2238d9); backdrop-filter:blur(10px) saturate(1.3); -webkit-backdrop-filter:blur(10px) saturate(1.3); box-shadow:0 6px 20px #000d1f66,inset 0 1px 0 #ffffff40,inset 0 -1px 0 #00000033; font-weight:800; letter-spacing:.06em; text-shadow:0 1px 3px #00000080; transition:transform .08s ease,background .15s ease; }
       .hud-pill { position:absolute; left:calc(178px + var(--sal)); bottom:calc(119px + var(--sab)); border-radius:22px; padding:12px 20px; min-height:44px; font-size:11px; }
       .hud-pill.active { background:#1476c9ed; border-color:#a7ddff; }
       .right-controls { position:absolute; right:calc(22px + var(--sar)); bottom:calc(24px + var(--sab)); width:174px; height:190px; pointer-events:none; }
@@ -40,7 +40,7 @@
       .steer-controls { display:none; position:absolute; left:calc(22px + var(--sal)); bottom:calc(24px + var(--sab)); gap:16px; pointer-events:none; }
       .steer-controls.visible { display:flex; }
       .steer-controls .action-button { position:static; width:78px; height:78px; font-size:30px; background:#102b42d9; }
-      .steer-controls .action-button:active { background:#1675bd; }
+      .steer-controls .action-button:active,.action-button:active,.hud-pill:active,.settings-button:active { background:linear-gradient(160deg,#2b8fd9,#14639f); transform:scale(.94); box-shadow:0 2px 10px #000d1f66,inset 0 1px 0 #ffffff55; }
       .settings-button { position:absolute; top:calc(14px + var(--sat)); right:calc(14px + var(--sar)); width:44px; height:44px; border-radius:50%; font-size:20px; }
       .settings-panel { position:absolute; top:calc(66px + var(--sat)); right:calc(14px + var(--sar)); width:min(290px,calc(100vw - 28px)); padding:15px; border:1px solid #ffffff55; border-radius:13px; background:#081b2df2; backdrop-filter:blur(12px); box-shadow:0 12px 36px #00111d80; pointer-events:auto; }
       .settings-heading { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:900; letter-spacing:.12em; margin-bottom:18px; }

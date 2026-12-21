@@ -105,6 +105,27 @@ export class Engine {
   async init() {
     this.physics = await PhysicsWorld.create();
     this.world = new WorldManager(this.scene, this.physics).build();
+    // Anti-glitter pass: distant road/marble textures shimmer when sampled
+    // at a shallow angle with weak filtering. Give every texture full
+    // mipmaps + the best anisotropy the GPU offers (capped at 8 for phone
+    // GPUs) so far surfaces stay stable while moving.
+    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    const seenTextures = new Set();
+    this.scene.traverse((o) => {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        for (const key of ['map', 'emissiveMap', 'roughnessMap', 'normalMap']) {
+          const tex = m?.[key];
+          if (tex && !seenTextures.has(tex)) {
+            seenTextures.add(tex);
+            tex.anisotropy = maxAniso;
+            tex.generateMipmaps = true;
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.needsUpdate = true;
+          }
+        }
+      }
+    });
     this.ground = new GroundDetection(this.physics);
     this.player = new PlayerController(this.scene, this.physics);
     this.vehicles = new VehicleManager(this.scene, this.physics);
