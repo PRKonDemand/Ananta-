@@ -481,6 +481,17 @@ export class DynamicCar {
         { x: contact.x, y: contact.y, z: contact.z }, true);
     }
 
+    // Zero-slip grip: directly cancel sideways velocity at the centre
+    // of mass on road/marble so the car never slides sideways, even in
+    // a full-lock turn at speed. (Underwater keeps a gentler feel.)
+    if (this.groundedWheels >= 3) {
+      const v = body.linvel();
+      const latVel = v.x * right.x + v.z * right.z;
+      const kill = centreSurface.mu >= 1.5 ? 10 : 4;
+      const impulse = right.clone().multiplyScalar(-latVel * CAR.mass * Math.min(1, kill * dt));
+      body.applyImpulse({ x: impulse.x, y: 0, z: impulse.z }, true);
+    }
+
     // Anti-roll bars: torque opposing left/right compression difference.
     for (const [left, rightIndex] of [[0, 1], [2, 3]]) {
       const diff = compressions[left] - compressions[rightIndex];
