@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RAPIER } from '../physics/PhysicsWorld.js';
 import { CollisionLayer, Groups, interactionGroups } from '../physics/CollisionManager.js';
 import { WORLD } from '../config/WorldConfig.js';
@@ -37,6 +38,41 @@ const WHEEL_LOCAL = [
 // side so the whole tyre reads clearly against dark asphalt.
 export const WHEEL_VISUAL = { x: 1.04, tyreWidth: 0.36, bodyHalfWidth: 0.97 };
 
+/** Merge a group's direct mesh children by shared material into one mesh
+ *  per material, baking each child's transform into its geometry. The car
+ *  was 87 meshes (10 spokes per wheel, every trim piece separate); with
+ *  8 cars that was ~700 draw calls before the shadow pass. Merged, a car
+ *  is ~14 meshes with identical visuals. Non-mesh children (wheel groups)
+ *  pass through untouched. */
+function mergeMeshesByMaterial(group) {
+  group.updateMatrixWorld(true);
+  const byMaterial = new Map();
+  const passthrough = [];
+  for (const child of [...group.children]) {
+    if (!child.isMesh) { passthrough.push(child); continue; }
+    const geometry = child.geometry.index
+      ? child.geometry.toNonIndexed() : child.geometry.clone();
+    if (!geometry.attributes.uv) {
+      const count = geometry.attributes.position.count;
+      geometry.setAttribute('uv',
+        new THREE.Float32BufferAttribute(new Float32Array(count * 2), 2));
+    }
+    for (const name of Object.keys(geometry.attributes)) {
+      if (!['position', 'normal', 'uv'].includes(name)) geometry.deleteAttribute(name);
+    }
+    geometry.applyMatrix4(child.matrixWorld);
+    const key = child.material.uuid;
+    if (!byMaterial.has(key)) byMaterial.set(key, { material: child.material, geometries: [] });
+    byMaterial.get(key).geometries.push(geometry);
+  }
+  group.clear();
+  for (const { material, geometries } of byMaterial.values()) {
+    group.add(new THREE.Mesh(mergeGeometries(geometries, false), material));
+  }
+  for (const child of passthrough) group.add(child);
+  return group;
+}
+
 function createWheelVisual(side) {
   const group = new THREE.Group();
   const spin = new THREE.Group();
@@ -45,15 +81,16 @@ function createWheelVisual(side) {
     new THREE.CylinderGeometry(CAR.wheelRadius, CAR.wheelRadius, WHEEL_VISUAL.tyreWidth, 28),
     new THREE.MeshStandardMaterial({ color: 0x1b1f24, roughness: 0.92 }));
   tire.rotation.z = Math.PI / 2;
+  // Rim, spokes and hub share one material so they merge into one mesh.
+  const spokeMaterial = new THREE.MeshStandardMaterial({
+    color: 0x101317, metalness: 0.75, roughness: 0.3,
+  });
   const rim = new THREE.Mesh(
     new THREE.CylinderGeometry(0.22, 0.22, WHEEL_VISUAL.tyreWidth + 0.02, 20),
-    new THREE.MeshStandardMaterial({ color: 0x14171b, metalness: 0.7, roughness: 0.35 }));
+    spokeMaterial);
   rim.rotation.z = Math.PI / 2;
   spin.add(tire, rim);
-  // Five spokes + hub on the outer face.
-  const spokeMaterial = new THREE.MeshStandardMaterial({
-    color: 0x0c0e11, metalness: 0.75, roughness: 0.3,
-  });
+  // Ten spokes + hub on the outer face.
   for (let i = 0; i < 10; i++) {
     const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.045), spokeMaterial);
     spoke.position.x = side * (WHEEL_VISUAL.tyreWidth / 2 + 0.015);
@@ -65,6 +102,7 @@ function createWheelVisual(side) {
   hub.rotation.z = Math.PI / 2;
   hub.position.x = side * (WHEEL_VISUAL.tyreWidth / 2 + 0.02);
   spin.add(hub);
+  mergeMeshesByMaterial(spin); // tyre + merged rim/spokes/hub = 2 meshes
   group.userData.spin = spin;
   group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return group;
@@ -99,7 +137,7 @@ export const CAR_STYLES = {
   suv: { color: 0xf2f4f6, bodyH: 0.78, cabinH: 0.8, spoiler: false, name: 'SUV' },
 };
 
-function createCarVisual(styleName = 'sports') {
+export function createCarVisual(styleName = 'sports') {
   const style = CAR_STYLES[styleName] ?? CAR_STYLES.sports;
   const root = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({
@@ -109,6 +147,10 @@ function createCarVisual(styleName = 'sports') {
     color: 0x10161d, metalness: 0.4, roughness: 0.12,
   });
   const dark = new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.8 });
+  const chrome = new THREE.MeshStandardMaterial({
+    color: 0xffffff, metalness: 0.9, roughness: 0.25 });
+  const headlightMat = new THREE.MeshBasicMaterial({ color: 0xdff2ff });
+  const taillightMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
   // Curved GT body: long sloping bonnet, rounded nose and tail, no boxes.
   const body = curvedShell([
     [-2.62, -0.18], [-2.66, 0.02], [-2.45, 0.18], [-1.7, 0.3], [-0.7, 0.38],
@@ -131,13 +173,13 @@ function createCarVisual(styleName = 'sports') {
     strut.position.set(x, 0.5, 2.0);
     root.add(strut);
     const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14),
-      new THREE.MeshBasicMaterial({ color: 0xdff2ff }));
+      headlightMat);
     headlight.scale.set(0.95, 0.26, 0.42);
     headlight.rotation.y = Math.sign(x) * -0.35;
     headlight.position.set(x * 0.92, 0.13, -2.48);
     root.add(headlight);
     const taillight = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14),
-      new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
+      taillightMat);
     taillight.scale.set(1.2, 0.3, 0.45);
     taillight.rotation.y = Math.sign(x) * 0.3;
     taillight.position.set(x, 0.24, 2.12);
@@ -162,8 +204,7 @@ function createCarVisual(styleName = 'sports') {
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 2.5), dark);
     skirt.position.set(side * 0.99, -0.24, 0);
     root.add(skirt);
-    const crease = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 2.9),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.9, roughness: 0.25 }));
+    const crease = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 2.9), chrome);
     crease.position.set(side * 0.985, 0.28, 0);
     root.add(crease);
     const mirrorArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.05), dark);
@@ -173,7 +214,7 @@ function createCarVisual(styleName = 'sports') {
     mirror.position.set(side * 1.05, 0.64, -0.72);
     root.add(mirror);
     const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.18, 12),
-      new THREE.MeshStandardMaterial({ color: 0xc7ced6, metalness: 0.95, roughness: 0.2 }));
+      chrome);
     exhaust.rotation.x = Math.PI / 2;
     exhaust.position.set(side * 0.62, -0.2, 2.32);
     root.add(exhaust);
@@ -188,8 +229,7 @@ function createCarVisual(styleName = 'sports') {
     intake.scale.set(0.3, 0.75, 1.5);
     intake.position.set(side * 0.97, 0.02, 1.05);
     root.add(intake);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.045, 1.65),
-      new THREE.MeshStandardMaterial({ color: 0xe8edf2, metalness: 0.95, roughness: 0.18 }));
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.045, 1.65), chrome);
     trim.position.set(side * 0.77, 0.82, 0.58);
     root.add(trim);
   }
@@ -203,6 +243,7 @@ function createCarVisual(styleName = 'sports') {
     arch.rotation.y = Math.PI / 2;
     root.add(arch);
   }
+  mergeMeshesByMaterial(root); // ~35 body/detail meshes -> one per material
   const wheels = WHEEL_LOCAL.map((wheel) => {
     const visual = createWheelVisual(Math.sign(wheel.x));
     visual.position.set(Math.sign(wheel.x) * WHEEL_VISUAL.x, -0.31, wheel.z);

@@ -57,3 +57,15 @@ test('visual tyres sit proud of the body shell (not buried inside it)', async ()
   assert.ok(innerFace < WHEEL_VISUAL.bodyHalfWidth,
     'tyre should still overlap the wheel well, not float beside the car');
 });
+
+test('car visual stays merged: few meshes, four spinning wheels', async () => {
+  const { createCarVisual } = await import('../src/vehicles/DynamicCar.js');
+  for (const style of ['sports', 'supercar', 'sedan', 'suv']) {
+    const { root, wheels } = createCarVisual(style);
+    let meshes = 0;
+    root.traverse((o) => { if (o.isMesh) meshes++; });
+    assert.ok(meshes <= 16, `${style} car has ${meshes} meshes (was 87 before merging)`);
+    assert.equal(wheels.length, 4);
+    for (const wheel of wheels) assert.ok(wheel.userData.spin, 'wheel spin group exists');
+  }
+});
