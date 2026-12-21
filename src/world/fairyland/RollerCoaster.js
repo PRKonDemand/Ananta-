@@ -11,6 +11,12 @@ import { FAIRYLAND } from './Fairyland.js';
 const CENTER = { x: 0, z: FAIRYLAND.centerZ - 40 };
 const GROUND = FAIRYLAND.plateauHeight;
 
+/** Priyanshu asked for the coaster 10x faster (2026-12-21): every
+ *  speed below — start, lift chain, energy target, minimum rolling
+ *  speed and the cap — is the original realistic value times this.
+ *  Max ~1470 km/h, lift 252 km/h, lap ~10 s. Tune here. */
+export const COASTER_SPEED_MULTIPLIER = 10;
+
 // Track control points (angle degrees around centre, radius, height).
 const PROFILE = [
   [270, 250, 12], // station (north side, near bridge landing)
@@ -182,7 +188,7 @@ export class RollerCoaster {
     if (this.state !== 'station') return false;
     this.state = 'riding';
     this.lapDistance = 0;
-    this.speed = 4;
+    this.speed = 4 * COASTER_SPEED_MULTIPLIER;
     return true;
   }
 
@@ -191,17 +197,27 @@ export class RollerCoaster {
     if (this.state !== 'riding') return false;
     const p = this.pointAt(this.u);
     const onLift = this.lapDistance < this.length * 0.24 && p.y < 94;
+    // Approach rates scale too: the whole ride is time-scaled by the
+    // multiplier, so the speed-vs-distance profile is identical to the
+    // original, just covered 10x faster (without this the smoothing
+    // lags 10x in space and max speed undershoots to ~1336 km/h).
     if (onLift) {
-      this.speed += (7 - this.speed) * Math.min(1, dt * 1.5);
+      this.speed += (7 * COASTER_SPEED_MULTIPLIER - this.speed)
+        * Math.min(1, dt * 1.5 * COASTER_SPEED_MULTIPLIER);
     } else {
-      // Energy: v from height below the 96 m crest, min rolling speed.
-      const target = Math.sqrt(Math.max(36, 2 * 9.81 * (98 - p.y)));
-      this.speed += (Math.min(target, 42) - this.speed) * Math.min(1, dt * 2.2);
+      // Energy: v from height below the 96 m crest, min rolling speed
+      // (sqrt(36) = 6 m/s), capped — all scaled by the multiplier.
+      const target = Math.sqrt(Math.max(36, 2 * 9.81 * (98 - p.y)))
+        * COASTER_SPEED_MULTIPLIER;
+      this.speed += (Math.min(target, 42 * COASTER_SPEED_MULTIPLIER) - this.speed)
+        * Math.min(1, dt * 2.2 * COASTER_SPEED_MULTIPLIER);
     }
     const step = this.speed * dt;
     this.lapDistance += step;
     this.u = (this.u + step / this.length) % 1;
     this.#placeTrain();
+    // >= (not a window) so even a 7 m step at top speed (420 m/s at
+    // 60 Hz) can never overshoot-skip the station stop.
     if (this.lapDistance >= this.length - 2) {
       this.u = 0;
       this.speed = 0;
