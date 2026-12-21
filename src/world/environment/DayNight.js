@@ -30,7 +30,7 @@ export class DayNight {
     });
     this.dayTop = new THREE.Color(0x2866a8);
     this.dayMid = new THREE.Color(0x83b9dc);
-    this.dayHorizon = new THREE.Color(0xe3edf2);
+    this.dayHorizon = new THREE.Color(0x9fcbe8);
     this.nightTop = new THREE.Color(0x050a1e);
     this.nightMid = new THREE.Color(0x101c3a);
     this.nightHorizon = new THREE.Color(0x2a3350);
@@ -96,6 +96,12 @@ export class DayNight {
       u.midColor.value.copy(this.nightMid).lerp(this.dayMid, day);
       u.horizonColor.value.copy(this.nightHorizon).lerp(this.dayHorizon, day)
         .lerp(this.duskHorizon, dusk * 0.65);
+      // Fog/background follow the horizon colour: a fixed pale daytime
+      // fog colour left a white haze over the dusk/night scene.
+      if (this.scene.fog) this.scene.fog.color.copy(u.horizonColor.value);
+      if (this.scene.background?.isColor) {
+        this.scene.background.copy(u.horizonColor.value);
+      }
     }
     if (this.skySun) {
       this.skySun.position.set(Math.cos(sunAngle) * 1600, elevation * 1400 + 60, -900);

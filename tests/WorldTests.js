@@ -5,6 +5,8 @@ import { heightAt, coastRadiusAt, sampleHeightGrid } from '../src/world/island/T
 import { ROADS, getRoadSegments, isOnRoad, distanceToRoadNetwork } from '../src/world/roads/RoadSegments.js';
 import { getIntersections } from '../src/world/roads/Intersections.js';
 import { getBuildingLots } from '../src/world/buildings/Buildings.js';
+import { createSky, SKY_DOME_RADIUS } from '../src/world/environment/Sky.js';
+import { createScene } from '../src/core/Scene.js';
 
 test('expanded plateau is flat across the city footprint', () => {
   assert.equal(WORLD.island.size, 2000);
@@ -98,11 +100,33 @@ test('procedural building lots are distributed and kept clear of roads', () => {
 
 test('camera near plane avoids slicing nearby geometry, far covers sky', () => {
   const { near, far } = WORLD.camera;
-  // Near 0.8 m: walls/terrain next to the camera are not clipped away
-  // (the old 3 m near plane sliced them). Road-layer z-fighting is
-  // handled by per-road polygon offsets, not by a distant near plane.
+  // Near 0.5 m: walls/terrain next to the camera are not clipped away.
+  // Road-layer z-fighting is handled by polygon offsets / logarithmic
+  // depth, not by a distant near plane.
   assert.ok(near >= 0.5 && near <= 1, `near=${near}`);
-  assert.ok(far >= 4900, 'far plane must cover the 4900 m sky dome');
+  // Regression (white-fog bug): the dome follows the world focus, so
+  // its radius plus the camera boom must stay inside the far plane.
+  // A 9800 m dome with far trimmed to 6500 m was clipped entirely and
+  // only the flat pale background showed.
+  assert.ok(SKY_DOME_RADIUS + 100 < far,
+    `sky dome radius ${SKY_DOME_RADIUS} must stay inside far=${far}`);
+  const dome = createSky().getObjectByName('SkyGradient');
+  assert.equal(dome.geometry.parameters.radius, SKY_DOME_RADIUS);
+});
+
+test('no white fog over the playable world', () => {
+  const scene = createScene();
+  // Fog only at the extreme horizon: every playable view (city to
+  // Fairyland ~1550 m, to Green Island ~900 m) must be fully clear.
+  assert.ok(scene.fog.near >= 3000, `fog near=${scene.fog.near}`);
+  assert.ok(scene.fog.far <= WORLD.camera.far, `fog far=${scene.fog.far}`);
+  // Fog/background/horizon colour is a clear blue, not near-white.
+  const hsl = {};
+  scene.fog.color.getHSL(hsl);
+  assert.ok(hsl.l < 0.82, `fog colour lightness=${hsl.l.toFixed(2)}`);
+  assert.ok(scene.background.equals(scene.fog.color));
+  const dome = createSky().getObjectByName('SkyGradient');
+  assert.ok(dome.material.uniforms.horizonColor.value.equals(scene.fog.color));
 });
 
 test('night falls 10 minutes after game start', async () => {

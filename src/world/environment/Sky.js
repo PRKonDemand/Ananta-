@@ -1,14 +1,24 @@
 import * as THREE from 'three';
 
-/** Gradient sky dome with a low-cost instanced cloud layer. */
+/**
+ * Gradient sky dome with a low-cost instanced cloud layer.
+ * Dome radius must stay inside the camera far plane (6500 m): the old
+ * 9800 m dome was clipped entirely once far was trimmed from 11000 m,
+ * leaving only the flat pale background — the white-fog look. The dome
+ * mesh follows the world focus (see WorldManager.update), so the
+ * farthest dome surface is ~6000 m + camera boom (~12 m) from the
+ * camera wherever the player is, including Fairyland.
+ */
+export const SKY_DOME_RADIUS = 6000;
+export const SKY_HORIZON_COLOR = 0x9fcbe8;
 export function createSky() {
-  const geometry = new THREE.SphereGeometry(9800, 48, 24);
+  const geometry = new THREE.SphereGeometry(SKY_DOME_RADIUS, 48, 24);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: {
       topColor: { value: new THREE.Color(0x2866a8) },
       midColor: { value: new THREE.Color(0x83b9dc) },
-      horizonColor: { value: new THREE.Color(0xe3edf2) },
+      horizonColor: { value: new THREE.Color(SKY_HORIZON_COLOR) },
       offset: { value: 55 }, exponent: { value: 0.72 },
     },
     vertexShader: `

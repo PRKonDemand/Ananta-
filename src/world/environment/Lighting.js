@@ -22,7 +22,8 @@ export function createLighting() {
   sun.shadow.camera.near = 50;
   sun.shadow.camera.far = 2200;
   sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.02; // stops shadow acne/shimmer on curved surfaces
+  // Single normalBias (a duplicate 0.02 line above this was dead code):
+  // stops shadow acne/shimmer on curved surfaces.
   sun.shadow.normalBias = 0.55;
   sun.shadow.radius = 3;
   group.add(sun);

@@ -31,7 +31,9 @@ export class WorldManager {
     this.colliders = [];
   }
   build() {
-    this.scene.add(createSky());
+    this.sky = createSky();
+    this.scene.add(this.sky);
+    this.skyDome = this.sky.getObjectByName('SkyGradient');
     this.lighting = createLighting();
     this.scene.add(this.lighting);
     this.scene.add(createIslandMesh());
@@ -66,6 +68,12 @@ export class WorldManager {
     return this;
   }
   update(elapsedSeconds, delta = 0, focus = null) {
+    // Sky dome follows the world focus (player/vehicle, ~12 m from the
+    // camera) so its 6000 m radius always stays inside the 6500 m far
+    // plane; a fixed dome was clipped and left a flat pale background.
+    // Clouds and sun stay world-anchored. Menu orbit passes focus=null
+    // and the dome rests at the origin, 300 m from the menu camera.
+    if (focus && this.skyDome) this.skyDome.position.set(focus.x, 0, focus.z);
     this.water?.update(elapsedSeconds);
     updateSunShadow(this.lighting, focus);
     // Once a second, sleep far building colliders so the physics
