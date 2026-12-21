@@ -91,6 +91,7 @@ export class Engine {
     this.#fpsTime = 0;
     this.currentVehicle = null;
     this.inElevator = false;
+    this.onCoaster = false;
   }
 
   #fpsFrames;
@@ -150,6 +151,15 @@ export class Engine {
       const lift = this.world.elevator;
       if (lift.moving) { lift.stop(); this.sound.blip(620); }
       else if (lift.stopped) { lift.resume(); this.sound.blip(880); }
+      return;
+    }
+    const coaster = this.world.coaster;
+    if (!this.currentVehicle && coaster && coaster.state === 'station'
+      && coaster.distanceToStation(this.player.position) < 12) {
+      this.onCoaster = true;
+      this.player.setEnabled(false);
+      coaster.startRide();
+      this.sound.blip(990);
       return;
     }
     if (!this.currentVehicle && elevator && !elevator.moving
@@ -223,7 +233,9 @@ export class Engine {
     let steps = 0;
     while (this.physicsAccumulator >= STEP && steps < 6) {
       this.prevState = this.currentState;
-      if (this.inElevator) {
+      if (this.onCoaster) {
+        if (this.world.coaster.update(STEP)) this.coasterDone = true;
+      } else if (this.inElevator) {
         // Lift physics runs on the same fixed 60 Hz step as everything
         // else; the cabin visual is interpolated between steps below.
         if (this.world.elevator.update(STEP)) this.elevatorArrived = true;
@@ -260,7 +272,27 @@ export class Engine {
     this.vehicles.vehicles.forEach((vehicle, i) =>
       vehicle.setVisualTransform(vehicleRenders[i]));
 
-    if (this.inElevator) {
+    if (this.onCoaster) {
+      const coaster = this.world.coaster;
+      const head = coaster.position;
+      this.player.avatar.position.set(head.x, head.y + 1.05, head.z);
+      this.player.avatar.rotation.y = Math.atan2(-coaster.tangent.x, -coaster.tangent.z);
+      this.hud.setActionLabel(`🎢 ${Math.round(coaster.speed * 3.6)} km/h`);
+      this.playerCamera.follow(
+        { x: head.x, y: head.y + 1.6, z: head.z }, delta, true,
+        Math.atan2(-coaster.tangent.x, -coaster.tangent.z), coaster.speed);
+      if (this.coasterDone) {
+        this.coasterDone = false;
+        this.onCoaster = false;
+        this.hud.setActionLabel(null);
+        const st = coaster.station;
+        this.player.setPosition(st.x, st.y + 0.4, st.z - 4.6);
+        this.player.setEnabled(true);
+        this.sound.blip(990);
+        this.currentState = this.#snapshot();
+        this.prevState = this.currentState;
+      }
+    } else if (this.inElevator) {
       const elevator = this.world.elevator;
       const arrived = !!this.elevatorArrived;
       this.elevatorArrived = false;
@@ -307,7 +339,11 @@ export class Engine {
       this.player.setVisualTransform(playerRender);
       const nearby = this.vehicles.nearest(this.player.position);
       const elevator = this.world.elevator;
-      if (!nearby && elevator && !elevator.moving
+      const coaster = this.world.coaster;
+      if (!nearby && coaster && coaster.state === 'station'
+        && coaster.distanceToStation(this.player.position) < 12) {
+        this.hud.setActionLabel('🎢 RIDE COASTER');
+      } else if (!nearby && elevator && !elevator.moving
         && elevator.distanceTo(this.player.position) < 9) {
         this.hud.setActionLabel(elevator.atTop ? 'LIFT DOWN' : 'ENTER LIFT');
       } else {

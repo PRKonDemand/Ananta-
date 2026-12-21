@@ -16,6 +16,8 @@ import { Traffic } from '../world/traffic/Traffic.js';
 import { createAirport } from '../world/second-island/Airport.js';
 import { Pedestrians } from '../world/people/Pedestrians.js';
 import { DayNight } from '../world/environment/DayNight.js';
+import { createFairylandMesh, createFairylandCollider, createFairyBridge, createFairyCastle } from '../world/fairyland/Fairyland.js';
+import { RollerCoaster } from '../world/fairyland/RollerCoaster.js';
 
 /** Builds the expanded city with walkable terrain and solid building footprints. */
 export class WorldManager {
@@ -47,6 +49,11 @@ export class WorldManager {
     createSignBoards(this.scene, this.physics);
     this.traffic = new Traffic(this.scene, this.physics);
     createAirport(this.scene, this.physics);
+    this.scene.add(createFairylandMesh());
+    this.colliders.push(createFairylandCollider(this.physics));
+    this.colliders.push(...createFairyBridge(this.scene, this.physics));
+    createFairyCastle(this.scene, this.physics);
+    this.coaster = new RollerCoaster(this.scene);
     this.water = new Water();
     this.scene.add(this.water.mesh);
     this.pedestrians = new Pedestrians(this.scene);

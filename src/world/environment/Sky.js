@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /** Gradient sky dome with a low-cost instanced cloud layer. */
 export function createSky() {
-  const geometry = new THREE.SphereGeometry(4900, 48, 24);
+  const geometry = new THREE.SphereGeometry(9800, 48, 24);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: {
