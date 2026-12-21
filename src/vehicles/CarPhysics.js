@@ -23,7 +23,7 @@ export const CAR = Object.freeze({
   lateralStiffness: 95000, // N per unit slip velocity ratio (planted, no slide)
   dragCoefficientArea: 0.68, // Cd * frontal area m²
   rollingResistance: 0.012,
-  maxSteerAngle: 0.74, // rad at parking speed
+  maxSteerAngle: 0.30, // rad at parking speed (~17 deg, gentle turns)
   brakeForce: 14000, // N total
   gears: Object.freeze([3.4, 2.2, 1.55, 1.15, 0.88]),
   finalDrive: 3.7,
@@ -98,7 +98,7 @@ export function clampTyreForce(longitudinal, lateral, load, mu = CAR.tyreMu) {
 
 /** Speed-sensitive steering: full lock parking, small angle at speed. */
 export function maxSteerAtSpeed(speed) {
-  return CAR.maxSteerAngle / (1 + Math.abs(speed) * 0.09);
+  return CAR.maxSteerAngle / (1 + Math.abs(speed) * 0.14);
 }
 
 /**
