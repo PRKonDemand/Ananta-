@@ -19,11 +19,11 @@ export const CAR = Object.freeze({
   suspensionStiffness: 34000, // N/m per wheel
   suspensionDamping: 3400, // N·s/m per wheel
   antiRollStiffness: 9000, // N/m equivalent
-  tyreMu: 1.65,
-  lateralStiffness: 95000, // N per unit slip velocity ratio (planted, no slide)
+  tyreMu: 1.85,
+  lateralStiffness: 125000, // N per unit slip velocity ratio (strong road-side bite)
   dragCoefficientArea: 0.68, // Cd * frontal area m²
   rollingResistance: 0.012,
-  maxSteerAngle: 0.74, // rad at parking speed
+  maxSteerAngle: 0.92, // rad at parking speed; sharper low-speed lock
   brakeForce: 14000, // N total
   gears: Object.freeze([3.4, 2.2, 1.55, 1.15, 0.88]),
   finalDrive: 3.7,
@@ -96,9 +96,9 @@ export function clampTyreForce(longitudinal, lateral, load, mu = CAR.tyreMu) {
   return { longitudinal: longitudinal * scale, lateral: lateral * scale };
 }
 
-/** Speed-sensitive steering: full lock parking, small angle at speed. */
+/** Speed-sensitive steering: retain more steering authority as speed rises. */
 export function maxSteerAtSpeed(speed) {
-  return CAR.maxSteerAngle / (1 + Math.abs(speed) * 0.09);
+  return CAR.maxSteerAngle / (1 + Math.abs(speed) * 0.055);
 }
 
 /**
@@ -109,7 +109,7 @@ export function maxSteerAtSpeed(speed) {
  * instead of bogging down with rear-wheel drive only.
  */
 export const SURFACES = Object.freeze({
-  road: Object.freeze({ mu: 1.65, lateralScale: 1, rollingScale: 1, frontDriveShare: 0, suspensionDampingScale: 1 }),
-  grass: Object.freeze({ mu: 1.55, lateralScale: 1, rollingScale: 1.1, frontDriveShare: 0.35, suspensionDampingScale: 1.1 }), // marble pavement now
+  road: Object.freeze({ mu: 1.85, lateralScale: 1.35, rollingScale: 1, frontDriveShare: 0, suspensionDampingScale: 1 }),
+  grass: Object.freeze({ mu: 1.55, lateralScale: 1.05, rollingScale: 1.1, frontDriveShare: 0.35, suspensionDampingScale: 1.1 }),
   underwater: Object.freeze({ mu: 0.95, lateralScale: 0.9, rollingScale: 1.4, frontDriveShare: 0.5, suspensionDampingScale: 1.5 }),
 });
