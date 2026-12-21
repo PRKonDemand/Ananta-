@@ -43,10 +43,16 @@ test('friction circle clamps combined tyre force to mu*load', () => {
   assert.ok(Math.hypot(clamped.longitudinal, clamped.lateral) <= CAR.tyreMu * 3000 + 1e-6);
 });
 
-test('steering angle shrinks with speed while retaining sharper steering lock', () => {
-  assert.ok(maxSteerAtSpeed(0) > 0.9);
-  assert.ok(maxSteerAtSpeed(30) > 0.34);
-  assert.ok(maxSteerAtSpeed(0) > maxSteerAtSpeed(30));
+test('steering lock follows the requested km/h calibration curve', () => {
+  const radians = (degrees) => degrees * Math.PI / 180;
+  const speedMs = (kmh) => kmh / 3.6;
+  const targets = [[0, 42], [30, 24], [60, 17], [100, 12], [140, 9]];
+  for (const [kmh, degrees] of targets) {
+    assert.ok(Math.abs(maxSteerAtSpeed(speedMs(kmh)) - radians(degrees)) < 1e-10,
+      `steering at ${kmh} km/h should be ${degrees} degrees`);
+  }
+  assert.ok(maxSteerAtSpeed(speedMs(160)) <= radians(9));
+  assert.ok(maxSteerAtSpeed(0) > maxSteerAtSpeed(speedMs(30)));
 });
 
 test('road surface provides stronger lateral grip than the old baseline', async () => {
