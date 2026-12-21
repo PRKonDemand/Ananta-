@@ -66,13 +66,18 @@ export function findVehicleExitPosition(vehicle, probeGround) {
 }
 
 /**
- * Respawn guard: below sea level by a clear margin (falling into the sea
- * or through terrain) or beyond the world boundary. Beach/plateau terrain
- * stays above y=0 and the bridge deck is ~9 m, so -2 m never triggers in
- * normal play.
+ * Respawn guard: only for truly falling out of the world. Bounds cover
+ * the whole map including Fairyland (centre z=5000, bridge to z=4720)
+ * and the seabed (y~-16) so cars can drive the full bridge and even
+ * underwater without being teleported back — the old |z|>2350 / y<-2
+ * limits fired mid-bridge and in the sea, which felt like invisible
+ * collisions.
  */
 export function needsRespawn(position) {
-  return position.y < -2 || Math.abs(position.x) > 2350 || Math.abs(position.z) > 2350;
+  return position.y < -30
+    || Math.abs(position.x) > 1700
+    || position.z < -1700
+    || position.z > 5900;
 }
 
 /** Gameplay engine: player, touch controls, follow camera and arcade vehicles. */

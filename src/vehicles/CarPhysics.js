@@ -111,4 +111,5 @@ export function maxSteerAtSpeed(speed) {
 export const SURFACES = Object.freeze({
   road: Object.freeze({ mu: 1.65, lateralScale: 1, rollingScale: 1, frontDriveShare: 0, suspensionDampingScale: 1 }),
   grass: Object.freeze({ mu: 1.55, lateralScale: 1, rollingScale: 1.1, frontDriveShare: 0.35, suspensionDampingScale: 1.1 }), // marble pavement now
+  underwater: Object.freeze({ mu: 0.95, lateralScale: 0.9, rollingScale: 1.4, frontDriveShare: 0.5, suspensionDampingScale: 1.5 }),
 });

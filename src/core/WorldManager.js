@@ -75,7 +75,7 @@ export class WorldManager {
       this.colliderCheckTime = 0;
       for (const collider of this.buildingColliders) {
         const t = collider.translation();
-        const near = Math.hypot(t.x - focus.x, t.z - focus.z) < 420;
+        const near = Math.hypot(t.x - focus.x, t.z - focus.z) < 750;
         if (collider.isEnabled() !== near) collider.setEnabled(near);
       }
     }

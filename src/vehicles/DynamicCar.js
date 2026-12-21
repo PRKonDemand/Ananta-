@@ -10,9 +10,15 @@ import {
 } from './CarPhysics.js';
 import { isOnRoad } from '../world/roads/RoadSegments.js';
 
-/** Grass vs road for a wheel contact (elevated decks count as road). */
+/** Surface for a wheel contact. The city plateau is marble ground now
+ * (grass was removed), so it drives like road; only coast/hill terrain
+ * is loose grass. Elevated decks and Fairyland count as road, and the
+ * seabed is its own grippy underwater surface. */
 export function surfaceAt(x, y, z) {
-  return (y > 4.2 || isOnRoad(x, z, 2.4)) ? SURFACES.road : SURFACES.grass;
+  if (y < -0.5) return SURFACES.underwater;
+  if (y > 4.2 || isOnRoad(x, z, 2.4)) return SURFACES.road;
+  if (Math.hypot(x, z) <= 540 && z < 1000) return SURFACES.road; // marble plateau
+  return SURFACES.grass;
 }
 
 /**
@@ -365,6 +371,31 @@ export class DynamicCar {
       this.rpm = drive.rpm;
     } else {
       this.rpm = Math.max(CAR.idleRpm, this.rpm - dt * 3000);
+    }
+
+    // Underwater driving: gentle buoyancy (car stays on the seabed,
+    // wheels keep grip), extra water drag, and upright stabilisation.
+    const bodyPos = body.translation();
+    if (bodyPos.y < 0.2) {
+      const depth = Math.min(1, (0.2 - bodyPos.y) / 2);
+      body.applyImpulse({ x: 0, y: CAR.mass * 9.81 * 0.55 * depth * dt, z: 0 }, true);
+      const v = body.linvel();
+      body.applyImpulse({
+        x: -v.x * CAR.mass * 0.25 * depth * dt, y: 0,
+        z: -v.z * CAR.mass * 0.25 * depth * dt,
+      }, true);
+    }
+    // Anti-stuck: throttle held but barely moving (railing/kerb/stall)
+    // for a moment -> gentle forward+up nudge so the car frees itself
+    // instead of grinding against an obstacle forever.
+    if (throttle > 0 && Math.abs(speed) < 0.8 && this.groundedWheels > 0) {
+      this.stuckTime = (this.stuckTime || 0) + dt;
+      if (this.stuckTime > 0.9) {
+        const nudge = forward.clone().multiplyScalar(CAR.mass * 2.2 * dt);
+        body.applyImpulse({ x: nudge.x, y: CAR.mass * 1.1 * dt, z: nudge.z }, true);
+      }
+    } else {
+      this.stuckTime = 0;
     }
 
     // Aerodynamic drag + rolling resistance at the centre of mass.

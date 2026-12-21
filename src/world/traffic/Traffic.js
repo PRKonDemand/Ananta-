@@ -160,7 +160,7 @@ export class Traffic {
     // Static pole colliders: solid to player/vehicles, zero sim cost.
     if (this.physics) {
       for (const place of placements) {
-        const desc = RAPIER.ColliderDesc.cylinder(2.7, 0.16)
+        const desc = RAPIER.ColliderDesc.cylinder(2.7, 0.11)
           .setTranslation(place.x, 3.06 + 2.7, place.z)
           .setCollisionGroups(Groups.world);
         this.physics.world.createCollider(desc);
