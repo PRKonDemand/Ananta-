@@ -146,10 +146,10 @@ export const CAR_STYLES = {
 export function createCarVisual(styleName = 'sports') {
   const style = CAR_STYLES[styleName] ?? CAR_STYLES.sports;
   const root = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({
+  const paint = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide,
     color: style.color, metalness: 0.55, roughness: 0.14, envMapIntensity: 1.4,
   });
-  const glass = new THREE.MeshStandardMaterial({
+  const glass = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide,
     color: 0x10161d, metalness: 0.4, roughness: 0.12,
   });
   const dark = new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.8 });
@@ -163,7 +163,7 @@ export function createCarVisual(styleName = 'sports') {
     [0.4, 0.42], [1.5, 0.44], [2.05, 0.4], [2.2, 0.22], [2.2, -0.05],
     [2.05, -0.24], [1.2, -0.3], [-1.2, -0.3], [-2.35, -0.26],
   ], WHEEL_VISUAL.bodyHalfWidth * 2, paint);
-  const softTopMat = new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.95 });
+  const softTopMat = new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.95, side: THREE.DoubleSide });
   const cabin = curvedShell([
     [-0.55, 0.36], [-0.3, 0.72], [0.05, 0.9], [0.75, 0.93], [1.25, 0.82],
     [1.6, 0.52], [1.68, 0.38], [0.6, 0.34], [-0.3, 0.34],

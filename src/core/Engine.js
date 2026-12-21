@@ -16,6 +16,7 @@ import { MainMenu } from '../UI/MainMenu.js';
 import { installLandscapeMode } from './Orientation.js';
 import { interpolateTransform } from './Interpolation.js';
 import { SoundManager } from '../audio/SoundManager.js';
+import { setupEnvironment, createComposer } from './PostProcessing.js';
 
 /**
  * World focus: the point building-collider activation and the sun shadow
@@ -105,6 +106,8 @@ export class Engine {
   async init() {
     this.physics = await PhysicsWorld.create();
     this.world = new WorldManager(this.scene, this.physics).build();
+    setupEnvironment(this.renderer, this.scene);
+    this.composer = createComposer(this.renderer, this.scene, this.camera);
     // Anti-glitter pass: distant road/marble textures shimmer when sampled
     // at a shallow angle with weak filtering. Give every texture full
     // mipmaps + the best anisotropy the GPU offers (capped at 8 for phone
@@ -154,7 +157,10 @@ export class Engine {
     // Precompile shaders during load so first-appear hitches never
     // interrupt movement later.
     this.renderer.compileAsync?.(this.scene, this.camera).catch(() => {});
-    installLandscapeMode(() => resizeRenderer(this.renderer, this.camera));
+    installLandscapeMode(() => {
+      resizeRenderer(this.renderer, this.camera);
+      this.composer?.setSize(window.innerWidth, window.innerHeight);
+    });
     this.menuOpen = true;
     this.hud.root.style.display = 'none';
     new MainMenu(this);
@@ -240,7 +246,7 @@ export class Engine {
       this.camera.position.set(Math.sin(t) * 300, 130 + Math.sin(elapsed * 0.1) * 18, Math.cos(t) * 300);
       this.camera.lookAt(-20, 90, -20);
       this.world.update(elapsed, delta, null);
-      this.renderer.render(this.scene, this.camera);
+      this.composer ? this.composer.render() : this.renderer.render(this.scene, this.camera);
       return;
     }
     const input = this.hud.getInput();
@@ -446,7 +452,7 @@ export class Engine {
         this.sound.footstep();
       }
     }
-    this.renderer.render(this.scene, this.camera);
+    this.composer ? this.composer.render() : this.renderer.render(this.scene, this.camera);
 
     const budgetMs = this.loop.cappedTo45 ? 1000 / 45 : 1000 / 60;
     const nextRatio = this.adaptiveResolution.sample(
@@ -454,6 +460,8 @@ export class Engine {
     if (nextRatio !== null) {
       this.renderer.setPixelRatio(nextRatio);
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.composer?.setPixelRatio(nextRatio);
+      this.composer?.setSize(window.innerWidth, window.innerHeight);
     }
     this.#fpsFrames++;
     this.#fpsTime += delta;
