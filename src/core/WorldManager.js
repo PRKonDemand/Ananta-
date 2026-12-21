@@ -18,6 +18,7 @@ import { Pedestrians } from '../world/people/Pedestrians.js';
 import { DayNight } from '../world/environment/DayNight.js';
 import { createFairylandMesh, createFairylandCollider, createFairyBridge, createFairyCastle } from '../world/fairyland/Fairyland.js';
 import { RollerCoaster } from '../world/fairyland/RollerCoaster.js';
+import { FairylandAttractions } from '../world/fairyland/FairylandAttractions.js';
 
 /** Builds the expanded city with walkable terrain and solid building footprints. */
 export class WorldManager {
@@ -54,6 +55,7 @@ export class WorldManager {
     this.colliders.push(...createFairyBridge(this.scene, this.physics));
     createFairyCastle(this.scene, this.physics);
     this.coaster = new RollerCoaster(this.scene);
+    this.fairyAttractions = new FairylandAttractions(this.scene, this.physics);
     this.water = new Water();
     this.scene.add(this.water.mesh);
     this.pedestrians = new Pedestrians(this.scene);
@@ -77,6 +79,7 @@ export class WorldManager {
     }
     this.landmarks?.update(elapsedSeconds);
     this.pedestrians?.update(delta, focus);
+    this.fairyAttractions?.update(delta, focus);
     this.nightFactor = this.dayNight?.update(delta) ?? 0;
   }
 }
