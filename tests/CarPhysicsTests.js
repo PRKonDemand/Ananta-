@@ -43,8 +43,16 @@ test('friction circle clamps combined tyre force to mu*load', () => {
   assert.ok(Math.hypot(clamped.longitudinal, clamped.lateral) <= CAR.tyreMu * 3000 + 1e-6);
 });
 
-test('steering angle shrinks with speed', () => {
+test('steering angle shrinks with speed while retaining sharper steering lock', () => {
+  assert.ok(maxSteerAtSpeed(0) > 0.9);
+  assert.ok(maxSteerAtSpeed(30) > 0.35);
   assert.ok(maxSteerAtSpeed(0) > maxSteerAtSpeed(30));
+});
+
+test('road surface provides stronger lateral grip than the old baseline', async () => {
+  const { SURFACES } = await import('../src/vehicles/CarPhysics.js');
+  assert.ok(SURFACES.road.mu > 1.65);
+  assert.ok(SURFACES.road.lateralScale > 1);
 });
 
 test('visual tyres sit proud of the body shell (not buried inside it)', async () => {
