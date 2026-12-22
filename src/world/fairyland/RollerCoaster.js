@@ -11,12 +11,12 @@ import { FAIRYLAND } from './Fairyland.js';
 const CENTER = { x: 0, z: FAIRYLAND.centerZ - 40 };
 const GROUND = FAIRYLAND.plateauHeight;
 
-/** Priyanshu asked for the coaster 7x faster (2026-12-21, reduced
- *  from 10x the same day): every speed below — start, lift chain,
- *  energy target, minimum rolling speed and the cap — is the
- *  original realistic value times this.
- *  Max ~1030 km/h, lift 176 km/h, lap ~14 s. Tune here. */
-export const COASTER_SPEED_MULTIPLIER = 7;
+/** Priyanshu asked for the coaster 5x faster (2026-12-21, reduced
+ *  from 10x, then 7x, the same day): every speed below — start,
+ *  lift chain, energy target, minimum rolling speed and the cap —
+ *  is the original realistic value times this.
+ *  Max ~737 km/h, lift 126 km/h, lap ~19.6 s. Tune here. */
+export const COASTER_SPEED_MULTIPLIER = 5;
 
 // Track control points (angle degrees around centre, radius, height).
 const PROFILE = [
@@ -217,7 +217,7 @@ export class RollerCoaster {
     this.lapDistance += step;
     this.u = (this.u + step / this.length) % 1;
     this.#placeTrain();
-    // >= (not a window) so even a ~4.9 m step at top speed (294 m/s
+    // >= (not a window) so even a ~3.5 m step at top speed (210 m/s
     // at 60 Hz) can never overshoot-skip the station stop.
     if (this.lapDistance >= this.length - 2) {
       this.u = 0;

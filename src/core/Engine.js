@@ -15,7 +15,7 @@ import { Hud } from '../UI/Hud.js';
 import { MainMenu } from '../UI/MainMenu.js';
 import { installLandscapeMode } from './Orientation.js';
 import { interpolateTransform } from './Interpolation.js';
-import { SoundManager } from '../audio/SoundManager.js';
+import { SoundManager, coasterScreamIntensity } from '../audio/SoundManager.js';
 import { setupEnvironment, createComposer } from './PostProcessing.js';
 
 /** No-input state fed to parked cars every physics step (see #frame). */
@@ -195,6 +195,8 @@ export class Engine {
       && coaster.distanceToStation(this.player.position) < 12) {
       this.onCoaster = true;
       this.player.setEnabled(false);
+      this.coasterScreamCooldown = 0;
+      this.coasterScreamAge = 2.5; // first lift whoop a couple of seconds in
       coaster.startRide();
       this.sound.blip(990);
       return;
@@ -327,6 +329,25 @@ export class Engine {
       this.player.avatar.position.set(head.x, head.y + 1.05, head.z);
       this.player.avatar.rotation.y = Math.atan2(-coaster.tangent.x, -coaster.tangent.z);
       this.hud.setActionLabel(`🎢 ${Math.round(coaster.speed * 3.6)} km/h`);
+      // Rider screams: decision check only per frame (nodes are
+      // created just on a burst), cooldown stops bursts stacking.
+      // No new screams once the lap has finished.
+      if (!this.coasterDone) {
+        this.coasterScreamCooldown = Math.max(
+          0, (this.coasterScreamCooldown || 0) - delta);
+        this.coasterScreamAge = (this.coasterScreamAge ?? 99) + delta;
+        const scream = coasterScreamIntensity({
+          speed: coaster.speed,
+          tangentY: coaster.tangent.y,
+          cooldownRemaining: this.coasterScreamCooldown,
+          secondsSinceLastScream: this.coasterScreamAge,
+        });
+        if (scream > 0) {
+          this.sound.coasterScreams(scream);
+          this.coasterScreamCooldown = 2.2 - scream * 0.7;
+          this.coasterScreamAge = 0;
+        }
+      }
       this.playerCamera.follow(
         { x: head.x, y: head.y + 1.6, z: head.z }, delta, true,
         Math.atan2(-coaster.tangent.x, -coaster.tangent.z), coaster.speed);
@@ -434,7 +455,12 @@ export class Engine {
         throttle: input.accelerator ? 1 : 0, lateralSlip: 0,
       });
     } else {
-      this.sound.update({ inVehicle: false, speed: 0, lateralSlip: 0 });
+      // On the coaster, feed a scaled speed so the wind rushes too.
+      this.sound.update({
+        inVehicle: false,
+        speed: this.onCoaster ? this.world.coaster.speed * 0.22 : 0,
+        lateralSlip: 0,
+      });
     }
 
     const worldFocus = resolveWorldFocus({

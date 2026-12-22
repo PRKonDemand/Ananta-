@@ -1,9 +1,40 @@
 /**
  * Procedural game audio (WebAudio, no audio assets to download):
  * engine note tied to rpm/gear, wind with speed, tyre scrub in corners,
- * soft ambient breeze, and small UI/enter/jump sounds. Starts only after
- * a user gesture (the Yes start button / first tap), per browser rules.
+ * soft ambient breeze, roller-coaster scream chorus, and small
+ * UI/enter/jump sounds. Starts only after a user gesture (the Yes
+ * start button / first tap), per browser rules.
  */
+
+/**
+ * Pure decision: should the coaster riders scream right now, and how
+ * hard (0 = silent, 1 = full chorus)? Speeds are the coaster's m/s at
+ * the current 5x multiplier (lift 35, min rolling 30, max ~205).
+ * Big screams on fast descents and at very high speed anywhere;
+ * only an occasional soft whoop while climbing the lift; the
+ * cooldown keeps bursts from stacking into continuous noise.
+ */
+export function coasterScreamIntensity({
+  speed = 0, tangentY = 0, cooldownRemaining = 0, secondsSinceLastScream = 99,
+} = {}) {
+  if (cooldownRemaining > 0) return 0;
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  if (tangentY < -0.08 && speed > 65) {
+    // Descending fast: scale with speed and steepness of the drop.
+    return clamp01(0.35
+      + 0.5 * clamp01((speed - 65) / 140)
+      + 0.3 * clamp01((-tangentY - 0.08) / 0.45));
+  }
+  if (speed > 150) {
+    // Flat-out through a valley/helix still earns a scream.
+    return clamp01(0.5 + 0.4 * clamp01((speed - 150) / 55));
+  }
+  if (tangentY > 0.12 && speed < 45 && secondsSinceLastScream > 5) {
+    // Lift climb: rare, gentle excited whoop, never a full scream.
+    return 0.25;
+  }
+  return 0;
+}
 export class SoundManager {
   constructor() {
     this.ctx = null;
@@ -162,6 +193,95 @@ export class SoundManager {
       osc.connect(filter).connect(gain).connect(this.master);
       osc.start(t + i * 0.16); osc.stop(t + i * 0.16 + 0.17);
     }
+  }
+
+  /**
+   * Roller-coaster scream chorus: 4-6 staggered human-like "aaaah!"
+   * voices. Each is a sawtooth whose pitch glides up then falls,
+   * with vibrato, pushed through two formant bandpass filters so it
+   * reads as a voice rather than a synth siren, plus one shared
+   * breath-noise layer. intensity 0..1 scales voice count, length
+   * and volume; total peak gain is capped well below clipping.
+   * All nodes stop and disconnect themselves when done.
+   */
+  coasterScreams(intensity = 0.7) {
+    if (!this.started || this._muted) return;
+    const level = Math.min(1, Math.max(0.1, intensity));
+    const t = this.ctx.currentTime;
+    const voices = 4 + Math.round(level * 2);
+    const totalPeak = 0.14 + level * 0.16; // <= 0.30 into master (0.55)
+    for (let i = 0; i < voices; i++) {
+      const start = t + i * 0.07 + Math.random() * 0.09;
+      const duration = 1.1 + level * 0.8 + Math.random() * 0.35;
+      const base = 650 + Math.random() * 600; // varied voices 650-1250 Hz
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(base * 0.82, start);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.18, start + duration * 0.25);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.05, start + duration * 0.6);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.78, start + duration);
+      // Vibrato: small fast pitch wobble, like a real shouting voice.
+      const vibrato = this.ctx.createOscillator();
+      vibrato.type = 'sine';
+      vibrato.frequency.value = 5.5 + Math.random() * 2;
+      const vibratoGain = this.ctx.createGain();
+      vibratoGain.gain.setValueAtTime(0, start);
+      vibratoGain.gain.linearRampToValueAtTime(base * 0.014, start + duration * 0.3);
+      vibratoGain.gain.linearRampToValueAtTime(0, start + duration);
+      vibrato.connect(vibratoGain).connect(osc.frequency);
+      // Formants: two bandpasses shape the sawtooth into an "aah" vowel.
+      const formant1 = this.ctx.createBiquadFilter();
+      formant1.type = 'bandpass';
+      formant1.frequency.value = 900 + Math.random() * 500;
+      formant1.Q.value = 0.9;
+      const formant2 = this.ctx.createBiquadFilter();
+      formant2.type = 'bandpass';
+      formant2.frequency.value = 2100 + Math.random() * 700;
+      formant2.Q.value = 1.4;
+      const gain = this.ctx.createGain();
+      const peak = (totalPeak / voices) * (0.8 + Math.random() * 0.35);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(peak, start + 0.08 + Math.random() * 0.07);
+      gain.gain.setTargetAtTime(peak * 0.75, start + duration * 0.35, duration * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      let tail = gain;
+      if (this.ctx.createStereoPanner) {
+        const pan = this.ctx.createStereoPanner();
+        pan.pan.value = Math.random() * 1.2 - 0.6;
+        gain.connect(pan);
+        tail = pan;
+      }
+      osc.connect(formant1).connect(formant2).connect(gain);
+      tail.connect(this.master);
+      osc.onended = () => {
+        osc.disconnect(); vibrato.disconnect(); vibratoGain.disconnect();
+        formant1.disconnect(); formant2.disconnect(); gain.disconnect();
+        tail.disconnect();
+      };
+      osc.start(start); osc.stop(start + duration + 0.05);
+      vibrato.start(start); vibrato.stop(start + duration + 0.05);
+    }
+    // Breath layer: one short filtered noise wash under the voices.
+    const noiseLength = Math.ceil(this.ctx.sampleRate * 2);
+    const noiseBuffer = this.ctx.createBuffer(1, noiseLength, this.ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < noiseLength; i++) data[i] = Math.random() * 2 - 1;
+    const breath = this.ctx.createBufferSource();
+    breath.buffer = noiseBuffer;
+    const breathFilter = this.ctx.createBiquadFilter();
+    breathFilter.type = 'bandpass';
+    breathFilter.frequency.value = 1800;
+    breathFilter.Q.value = 0.6;
+    const breathGain = this.ctx.createGain();
+    const breathDuration = 1.2 + level * 0.7;
+    breathGain.gain.setValueAtTime(0, t);
+    breathGain.gain.linearRampToValueAtTime(0.012 + level * 0.02, t + 0.18);
+    breathGain.gain.exponentialRampToValueAtTime(0.0001, t + breathDuration);
+    breath.connect(breathFilter).connect(breathGain).connect(this.master);
+    breath.onended = () => {
+      breath.disconnect(); breathFilter.disconnect(); breathGain.disconnect();
+    };
+    breath.start(t); breath.stop(t + breathDuration + 0.05);
   }
 
   /** Soft footstep tap. */

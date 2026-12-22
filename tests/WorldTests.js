@@ -137,11 +137,11 @@ test('night falls 10 minutes after game start', async () => {
     `sunset at ${secondsToSunset.toFixed(0)}s, expected ~600s`);
 });
 
-test('roller coaster runs 7x: ~1030 km/h max, ~14 s lap, stops at station', async () => {
+test('roller coaster runs 5x: ~737 km/h max, ~19.6 s lap, stops at station', async () => {
   const THREE = await import('three');
   const { RollerCoaster, COASTER_SPEED_MULTIPLIER } =
     await import('../src/world/fairyland/RollerCoaster.js');
-  assert.equal(COASTER_SPEED_MULTIPLIER, 7);
+  assert.equal(COASTER_SPEED_MULTIPLIER, 5);
   const coaster = new RollerCoaster(new THREE.Scene());
   assert.ok(coaster.startRide());
   let seconds = 0;
@@ -156,7 +156,30 @@ test('roller coaster runs 7x: ~1030 km/h max, ~14 s lap, stops at station', asyn
   assert.ok(finished, 'lap completes and returns to station');
   assert.equal(coaster.state, 'station');
   assert.equal(coaster.u, 0);
-  assert.ok(maxSpeed * 3.6 > 980 && maxSpeed * 3.6 < 1100,
+  assert.ok(maxSpeed * 3.6 > 690 && maxSpeed * 3.6 < 790,
     `max ${(maxSpeed * 3.6).toFixed(0)} km/h`);
-  assert.ok(seconds > 12 && seconds < 16, `lap ${seconds.toFixed(1)}s`);
+  assert.ok(seconds > 18 && seconds < 22, `lap ${seconds.toFixed(1)}s`);
+});
+
+test('coaster screams: loud on drops, soft whoop on lift, cooldown respected', async () => {
+  const { coasterScreamIntensity } =
+    await import('../src/audio/SoundManager.js');
+  // Fast steep descent = full scream.
+  assert.ok(coasterScreamIntensity(
+    { speed: 200, tangentY: -0.5, secondsSinceLastScream: 9 }) > 0.8);
+  // Very high speed even on the flat still screams.
+  assert.ok(coasterScreamIntensity(
+    { speed: 190, tangentY: 0, secondsSinceLastScream: 9 }) > 0.5);
+  // Lift climb: silent right after a scream, soft whoop later.
+  assert.equal(coasterScreamIntensity(
+    { speed: 35, tangentY: 0.25, secondsSinceLastScream: 2 }), 0);
+  const whoop = coasterScreamIntensity(
+    { speed: 35, tangentY: 0.25, secondsSinceLastScream: 9 });
+  assert.ok(whoop > 0 && whoop <= 0.3, `whoop ${whoop}`);
+  // Cooldown blocks everything, even a huge drop.
+  assert.equal(coasterScreamIntensity(
+    { speed: 205, tangentY: -0.6, cooldownRemaining: 1, secondsSinceLastScream: 9 }), 0);
+  // Slow and flat (station) is silent.
+  assert.equal(coasterScreamIntensity(
+    { speed: 20, tangentY: 0, secondsSinceLastScream: 99 }), 0);
 });
